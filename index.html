@@ -400,6 +400,7 @@ dialog textarea{min-height:170px;font-family:ui-monospace,Consolas,monospace;fon
           <button class="btn sec sm" id="btnRenum" type="button">Renumber</button>
           <button class="btn sec sm" id="btnConfirm" type="button">Confirm all</button>
           <button class="btn sm" id="btnAddRow" type="button">Add row</button>
+          <button class="btn sec sm" id="btnDelAll" type="button">Delete all</button>
         </div>
         <div id="reviewNote"></div>
         <div class="rows" id="rows"></div>
@@ -1570,6 +1571,7 @@ function setRowOpen(id, open){
 }
 function syncToggleAll(){
   const b = $('#btnToggleAll'); if(!b) return;
+  $('#btnDelAll').disabled = !S.rows.length;
   b.disabled = !S.rows.length;
   b.textContent = S.rows.length && S.rows.every(r => openRows.has(r.id)) ? 'Collapse all' : 'Expand all';
 }
@@ -1722,6 +1724,54 @@ $('#btnToggleAll').onclick = () => {
 $('#btnToDrawing').onclick = () => $('#vBox').scrollIntoView({ behavior:'smooth', block:'start' });
 $('#btnRenum').onclick = () => { S.rows.forEach((r, i) => r.no = String(i + 1)); renderRows(); refresh(); };
 $('#btnConfirm').onclick = () => { S.rows.forEach(r => r.reviewed = true); refresh(); toast('All rows marked as checked.'); };
+
+/* delete every row, with a confirmation and an Undo */
+$('#btnDelAll').onclick = () => {
+  const n = S.rows.length;
+  if(!n || !confirm(`Delete all ${n} row${n > 1 ? 's' : ''}? Their readings and balloons are removed too.`)) return;
+  const gone = S.rows.splice(0); openRows.clear(); view.active = null; setPin(null);
+  renderRows(); renderViewerShell(); refresh();
+  toast('All rows deleted.', 'Undo', () => { S.rows = gone.concat(S.rows); renderRows(); renderViewerShell(); refresh(); });
+};
+
+/* typing a number that another row already has inserts this row there: the rows in between shift by one.
+   Only plain whole numbers move; custom ones such as "2a" are left as they are. */
+const asNo = v => /^\d+$/.test(String(v).trim()) ? +v : null;
+let noBefore = null;
+rows$.addEventListener('focusin', e => {
+  if(!e.target.classList.contains('f-no')) return;
+  const r = S.rows.find(x => x.id === e.target.closest('.row').dataset.id);
+  noBefore = r ? { id:r.id, no:r.no } : null;
+});
+rows$.addEventListener('change', e => {
+  if(!e.target.classList.contains('f-no') || !noBefore) return;
+  const r = S.rows.find(x => x.id === e.target.closest('.row').dataset.id);
+  if(!r || r.id !== noBefore.id) return;
+  const from = asNo(noBefore.no), to = asNo(r.no), prevNo = noBefore.no;
+  noBefore = { id:r.id, no:r.no };
+  if(to === null || to < 1 || to === from || !S.rows.some(x => x !== r && asNo(x.no) === to)) return;
+  const oldOrder = S.rows.slice(), oldNos = new Map(S.rows.map(x => [x, x === r ? prevNo : x.no]));
+  for(const x of S.rows){
+    const v = asNo(x.no); if(x === r || v === null) continue;
+    if(from === null){ if(v >= to) x.no = String(v + 1); }
+    else if(to < from){ if(v >= to && v < from) x.no = String(v + 1); }
+    else if(v > from && v <= to) x.no = String(v - 1);
+  }
+  S.rows.splice(S.rows.indexOf(r), 1);
+  let at = S.rows.findIndex(x => asNo(x.no) !== null && asNo(x.no) > to);
+  if(at < 0) at = S.rows.length;
+  S.rows.splice(at, 0, r);
+  const paint = () => { for(const x of S.rows){ const el = rowEl(x.id); if(el) $('.f-no', el).value = x.no; } };
+  paint();
+  const next = S.rows[at + 1];          // move only the edited row, so the other fields stay put under the pointer
+  $('#rows').insertBefore(rowEl(r.id), next ? rowEl(next.id) : null);
+  refresh();
+  toast(`Moved to no. ${to}. Other numbers shifted.`, 'Undo', () => {
+    oldNos.forEach((no, x) => x.no = no);
+    S.rows = oldOrder.filter(x => S.rows.includes(x)).concat(S.rows.filter(x => !oldOrder.includes(x)));
+    renderRows(); refresh();
+  });
+});
 
 /* paste readings */
 $('#btnPaste').onclick = () => { if(!S.rows.length){ toast('Add rows first.'); return; } $('#pasteTa').value = ''; $('#pasteDlg').showModal(); };
