@@ -13,6 +13,9 @@ Incoming quality control: dimensional inspection reports, built in the browser.
 Uploaded files are processed in the browser and are not sent to a server.
 Drafts are kept in the browser; use **Save record** to keep a copy.
 
+## Install as an app
+Open the live site in Chrome or Edge and click **Install app**. On iPhone or iPad, use Safari: Share, then Add to Home Screen.
+
 ## Editing
 Everything is in `index.html`. Shop settings (instruments, stages, part-number patterns,
 default comment) are in `CFG`.

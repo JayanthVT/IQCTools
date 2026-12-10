@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#102f57">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>IQC Tool · Dimensional Inspection Report</title>
 
 <!--
@@ -289,6 +292,7 @@ dialog textarea{min-height:170px;font-family:ui-monospace,Consolas,monospace;fon
       <p>IQC Tool · YETI Flight Trial</p>
     </div>
     <div class="top-act">
+      <button class="btn ghost sm" id="btnInstall" type="button" hidden>Install app</button>
       <button class="btn ghost sm" id="btnSave" type="button">Save record</button>
       <label class="btn ghost sm" style="cursor:pointer">Load record<input class="sr" type="file" id="fileLoad" accept=".json,application/json"></label>
       <button class="btn ghost sm" id="btnNew" type="button">Start new report</button>
@@ -2591,6 +2595,15 @@ if(draftPhotoN > 0) IDB.get('photos').then(arr => {          // photos of the re
   }
 });
 if(hadDraft) toast('Draft restored from this browser. Uploaded files are not kept; add them again to re-read.');
+})();
+</script>
+<script>
+/* "Install app": shown only when the browser says this page can be installed */
+(function(){
+  var btn = document.getElementById('btnInstall'), ask = null;
+  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); ask = e; btn.hidden = false; });
+  btn.addEventListener('click', function(){ if(!ask) return; ask.prompt(); ask = null; btn.hidden = true; });
+  window.addEventListener('appinstalled', function(){ btn.hidden = true; });
 })();
 </script>
 </body>
