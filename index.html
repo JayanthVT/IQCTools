@@ -143,6 +143,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--navy-2)}
 .tools select{width:auto;max-width:100%;min-width:0}
 .callout{margin-top:10px;padding:10px 12px;border-radius:8px;font-size:13px;background:var(--navy-3);color:#13325c}
 .callout.warn{background:var(--warn-bg);color:#5d3800}
+.callout.closable{position:relative;padding-right:40px}
+.callout-x{position:absolute;top:6px;right:8px;width:26px;height:26px;border:0;border-radius:6px;background:none;color:inherit;font-size:18px;line-height:1;cursor:pointer}
+.callout-x:hover{background:rgba(16,47,87,.12)}
 .ocr-box{margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .ocr-prog{display:flex;gap:10px;align-items:center;flex-wrap:wrap;width:100%}
 .ocr-prog .bar{flex:1 1 160px;height:8px;border-radius:99px;background:rgba(0,0,0,.12);overflow:hidden}
@@ -1256,7 +1259,7 @@ function afterDocs(k){
       d.notes = scanNotes(d.text);
       d.tb = titleBlockValues(d.pages);
     }
-    view.page = 1; view.zoom = 1; setPin(null);
+    view.page = 1; view.zoom = 1; setPin(null); closedNotes.clear();
   }
   found = extractFields(docs);
   applyFound();
@@ -1772,6 +1775,20 @@ rows$.addEventListener('change', e => {
     renderRows(); refresh();
   });
 });
+
+/* blue information boxes can be closed. A closed message stays closed while the panel re-renders, until the drawing changes */
+const closedNotes = new Set();
+function decorateNotes(host){
+  $$(':scope > .callout:not(.warn):not(.closable)', host).forEach(box => {
+    const key = box.textContent;
+    if(closedNotes.has(key)){ box.remove(); return; }
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'callout-x'; x.textContent = '\u00D7';
+    x.title = 'Close'; x.setAttribute('aria-label', 'Close this message');
+    x.onclick = () => { closedNotes.add(key); box.remove(); };
+    box.classList.add('closable'); box.appendChild(x);
+  });
+}
+['#vNote', '#genHint', '#phHint'].forEach(sel => new MutationObserver(() => decorateNotes($(sel))).observe($(sel), { childList:true }));
 
 /* paste readings */
 $('#btnPaste').onclick = () => { if(!S.rows.length){ toast('Add rows first.'); return; } $('#pasteTa').value = ''; $('#pasteDlg').showModal(); };
@@ -2543,7 +2560,7 @@ $('#fileLoad').onchange = async e => {
 };
 $('#btnNew').onclick = () => {
   if(!confirm('Start a new report? Unsaved entries on this page will be cleared.')) return;
-  S = blank(); found = {}; qtyHint = {}; setPin(null); abortOcr();
+  S = blank(); found = {}; qtyHint = {}; setPin(null); abortOcr(); closedNotes.clear();
   phDirty = true; flushPhotos();
   for(const k in docs) clearDocQuiet(k);
   try{ localStorage.removeItem(KEY); }catch(e){}
