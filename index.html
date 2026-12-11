@@ -192,6 +192,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--navy-2)}
 .row-r{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:flex-end}
 .rd{display:flex;gap:6px;flex-wrap:wrap}
 .rd label{width:96px}
+.rd.many{display:grid;grid-template-columns:repeat(6,96px)}
 .rd input,.rd select{min-height:34px;padding:6px 8px;font-variant-numeric:tabular-nums;font-weight:600}
 .rd .ok{border-color:var(--ok);background:#f3fbf6}
 .rd .ng{border-color:var(--ng);background:var(--ng-bg);color:#8d1a1f}
@@ -216,8 +217,12 @@ input:focus,select:focus,textarea:focus{border-color:var(--navy-2)}
 .rep{width:100%;border-collapse:collapse;table-layout:fixed;border:2px solid #000}
 .rep th,.rep td{border:1px solid #000;padding:2px 3px;text-align:center;vertical-align:middle;overflow-wrap:break-word;word-break:normal}
 .rep thead{display:table-header-group}
+.rep-block+.rep-block{margin-top:6mm;break-before:page;page-break-before:always}
+.rep-title{position:relative}
+.rep-sheet{position:absolute;right:2mm;bottom:3px;font-size:9pt}
 .rep tr{break-inside:avoid;page-break-inside:avoid}
-.rep-head{padding:0!important;text-align:left!important;border:0!important}
+.rep-top{border:2px solid #000;border-bottom:0;text-align:left;break-inside:avoid;break-after:avoid;page-break-after:avoid}
+.rep-top .rep-meta>div:nth-last-child(-n+4){border-bottom:0}
 .rep-logo{height:12mm;display:flex;justify-content:flex-end;align-items:center;padding:1mm 2mm;border-bottom:1px solid #000}
 .rep-logo img{height:9mm}
 .rep-title{font-size:17pt;font-weight:700;text-align:center;padding:2px 0 3px;border-bottom:1px solid #000}
@@ -289,6 +294,7 @@ dialog textarea{min-height:170px;font-family:ui-monospace,Consolas,monospace;fon
   .qgrid{grid-template-columns:1fr}
   .rd{width:100%}
   .rd label{flex:1 1 72px;width:auto;min-width:0}
+  .rd.many{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(prefers-reduced-motion:no-preference){.row{transition:box-shadow .25s}}
 
@@ -302,6 +308,7 @@ dialog textarea{min-height:170px;font-family:ui-monospace,Consolas,monospace;fon
   .panel{border:0;padding:0;background:none;border-radius:0}
   #previewScroll{overflow:visible;max-height:none;padding:0;background:none;border:0;border-radius:0}
   .sheet{zoom:1!important;box-shadow:none;width:100%;margin:0}
+  .rep-block+.rep-block{margin-top:0}
 }
 </style>
 </head>
@@ -514,7 +521,8 @@ dialog textarea{min-height:170px;font-family:ui-monospace,Consolas,monospace;fon
 /* ---------- shop configuration (edit here) ---------- */
 const CFG = {
   decimalCommaTol: true,            // print tolerances as ±0,5 like the current template
-  maxCols: 6,                       // observation columns on the template
+  maxCols: 6,                       // observation columns on the template (pieces per report page)
+  maxPieces: 30,                    // most pieces in one report; every further 6 get their own page
   defaultComment: 'CHECK FOR BURRS,DENTS,DAMAGE,SCRATCHES,TWIST',
   logoUrl: 'https://chayan-idea.github.io/YETI-Flight-Trial/assets/ideaforge-logo.png',
   stages: ['Incoming','Pre Machined','In Process','Post Machined','Post Surface Treatment','Final'],
@@ -1089,7 +1097,7 @@ function cleanRow(r){
   for(const k of ['id', 'no', 'name', 'dim', 'tol', 'inst', 'instNo', 'rem']) o[k] = str(o[k]);
   if(!o.id) o.id = uid();
   if(!KINDS.includes(o.kind)) o.kind = 'variable';
-  o.rd = Array.isArray(o.rd) ? o.rd.slice(0, CFG.maxCols).map(str) : [];
+  o.rd = Array.isArray(o.rd) ? o.rd.slice(0, CFG.maxPieces).map(str) : [];
   const num = v => typeof v === 'number' && isFinite(v);
   o.ref = o.ref && typeof o.ref === 'object' && num(o.ref.page) && (num(o.ref.tid) || (num(o.ref.x) && num(o.ref.y))) ? Object.assign({}, o.ref) : null;
   if(o.ref && o.ref.s != null && typeof o.ref.s !== 'string') delete o.ref.s;
@@ -1108,7 +1116,7 @@ function merge(j){
     disp:Object.assign(b.disp, j.disp, { touched:Object.assign(b.disp.touched, (j.disp && j.disp.touched) || {}) }),
     rows:(Array.isArray(j.rows) ? j.rows : []).filter(r => r && typeof r === 'object' && !Array.isArray(r)).map(cleanRow)
   });
-  out.qty = clamp(parseInt(out.qty, 10) || 3, 1, CFG.maxCols);              // a hand-edited or damaged file must not be able to ask for 100000 columns
+  out.qty = clamp(parseInt(out.qty, 10) || 3, 1, CFG.maxPieces);              // a hand-edited or damaged file must not be able to ask for 100000 columns
   out.cols = +out.cols === 0 ? 0 : CFG.maxCols;
   if(!GENS.includes(out.genTol)) out.genTol = 'none';
   for(const k of ['comments', 'inspectedBy', 'approvedBy']) out[k] = str(out[k]);
@@ -1144,7 +1152,12 @@ function toast(msg, actLabel, act){
   toast.t = setTimeout(() => { t.hidden = true; }, actLabel ? 7000 : 3200);
 }
 const genCls = () => S.genTol === 'none' ? null : S.genTol;
-const cols = () => S.cols ? Math.max(S.cols, S.qty) : S.qty;
+/* the pieces split into report pages of maxCols: start = first piece (from 0), used = pieces on the page, n = columns printed */
+function pieceSheets(){
+  const out = [];
+  for(let start = 0; start < S.qty; start += CFG.maxCols){ const used = Math.min(CFG.maxCols, S.qty - start); out.push({ start, used, n:S.cols ? CFG.maxCols : used }); }
+  return out;
+}
 
 /* ---------- logos & datalists ---------- */
 function logoInto(el, cls){
@@ -1283,8 +1296,8 @@ function renderHeader(){
   $('#hdrGrid').innerHTML = FIELDS.map(f => `
     <label class="fld ${f.w || ''}"><span class="fl">${f.l}<span data-pw="${f.k}">${srcPill(f.k)}</span></span>
       <input type="${f.type || 'text'}" data-k="${f.k}" value="${esc(S.header[f.k])}" ${f.list ? `list="${f.list}"` : ''} autocomplete="off"></label>`).join('') + `
-    <label class="fld"><span class="fl">Qty inspected (pieces measured, max ${CFG.maxCols})</span>
-      <input type="number" id="qty" min="1" max="${CFG.maxCols}" value="${S.qty}"></label>`;
+    <label class="fld"><span class="fl">Qty inspected (pieces measured, max ${CFG.maxPieces})</span>
+      <input type="number" id="qty" min="1" max="${CFG.maxPieces}" value="${S.qty}"></label>`;
 }
 $('#hdrGrid').addEventListener('input', e => {
   const k = e.target.dataset.k;
@@ -1294,7 +1307,7 @@ $('#hdrGrid').addEventListener('input', e => {
     renderChecksLater(); refresh();
   } else if(e.target.id === 'qty'){
     const v = parseInt(e.target.value, 10);
-    if(v >= 1){ S.qty = clamp(v, 1, CFG.maxCols); S.qtyTouched = true; renderRows(); refresh(); }
+    if(v >= 1){ S.qty = clamp(v, 1, CFG.maxPieces); S.qtyTouched = true; renderRows(); refresh(); }
   }
 });
 $('#hdrGrid').addEventListener('change', e => { if(e.target.id === 'qty') e.target.value = S.qty; });
@@ -1535,7 +1548,7 @@ function rowHTML(r){
         <button class="icon-btn txt" data-act="loc" type="button" title="Show this balloon on the drawing">Locate</button>
       </div>
       <div class="row-mid">
-        <div class="rd">${rd}</div>
+        <div class="rd${S.qty > CFG.maxCols ? ' many' : ''}">${rd}</div>
         <span class="chip" data-chip></span>
         <span class="chip" data-nobal hidden>Not on drawing</span>
         <span data-auto>${r.auto && !r.reviewed ? `<span class="badge">${r.ocr ? 'OCR' : 'auto'} · check</span>` : ''}</span>
@@ -1843,30 +1856,29 @@ function cellHTML(info){
   return info.map(c => `<span class="${c.st === 'ng' ? 'ngv' : ''}">${esc(c.txt)}</span>`).join('<br>');
 }
 function renderSheet(){
-  const H = S.header, n = cols(), total = 7 + n, g = genCls();
+  const H = S.header, g = genCls(), sheets = pieceSheets();
   const meta = (l, v, o) => { o = o || {}; return `<div class="${o.sp2 ? 'sp2' : ''}">${l}</div><div class="${(o.sp2 ? 'sp2' : '') + (o.last ? ' last' : '')}">${esc(v)}</div>`; };
-  const colw = 34.8 / n;
+  const q = k => S.disp[k] === '' ? '' : pad2(parseInt(S.disp[k], 10) || 0);
+  const genUsed = g && S.rows.some(r => { const t = tolOf(r, g); return t && t.src === 'gen'; });
+  const anyNg = S.rows.some(r => rowStats(r).ng > 0);
+  const table = ({ start, used, n }, pi) => {
+  const total = 7 + n, colw = 34.8 / n;
   const body = S.rows.map(r => {
     ensureRd(r);
     const t = tolOf(r, g);
     let cells = '';
     for(let i = 0; i < n; i++){
-      if(i >= S.qty){ cells += '<td></td>'; continue; }
-      const info = cellInfo(r, i, g);
+      if(i >= used){ cells += '<td></td>'; continue; }
+      const info = cellInfo(r, start + i, g);
       cells += `<td${info.some(c => c.st === 'ng') ? ' class="cell-ng"' : ''}>${cellHTML(info)}</td>`;
     }
     return `<tr><td>${esc(r.no)}</td><td>${esc(r.name)}</td><td>${esc(r.dim)}</td><td>${r.kind !== 'variable' ? '-' : esc(fmtTol(t))}</td>${cells}<td>${esc(r.inst)}</td><td>${esc(r.instNo)}</td><td>${esc(r.rem) || '-'}</td></tr>`;
   }).join('') || `<tr><td colspan="${total}" style="padding:14mm 0;color:#666">No dimension rows yet</td></tr>`;
-  const genUsed = g && S.rows.some(r => { const t = tolOf(r, g); return t && t.src === 'gen'; });
-  const anyNg = S.rows.some(r => rowStats(r).ng > 0);
-  const q = k => S.disp[k] === '' ? '' : pad2(parseInt(S.disp[k], 10) || 0);
-  $('#sheet').innerHTML = `
-  <table class="rep">
-    <colgroup><col style="width:4.5%"><col style="width:8.5%"><col style="width:10%"><col style="width:7%">${('<col style="width:' + colw + '%">').repeat(n)}<col style="width:13.2%"><col style="width:9.5%"><col style="width:12.5%"></colgroup>
-    <thead>
-      <tr><th colspan="${total}" class="rep-head">
+  return `
+  <div class="rep-block">
+    <div class="rep-top">
         <div class="rep-logo"><img src="${esc(CFG.logoUrl)}" alt="ideaForge" onerror="this.outerHTML='<span class=wm>ideaForge</span>'"></div>
-        <div class="rep-title">DIMENSIONAL INSPECTION REPORT</div>
+        <div class="rep-title">DIMENSIONAL INSPECTION REPORT${sheets.length > 1 ? `<span class="rep-sheet">Sheet ${pi + 1} of ${sheets.length}</span>` : ''}</div>
         <div class="rep-meta">
           ${meta('Description/Part Name.', H.partName)}${meta('Report No.', H.reportNo, {last:true})}
           ${meta('Drawing No./Part No.', H.drawingNo, {sp2:true})}${meta('P.O. No.', H.poNo, {last:true})}
@@ -1874,9 +1886,12 @@ function renderSheet(){
           ${meta('Rev./Issue.', H.rev)}${meta('Inspection Date.', fmtDate(H.date), {last:true})}
           ${meta('Supplier Name.', H.supplier)}${meta('Material.', H.material, {last:true})}
         </div>
-      </th></tr>
+    </div>
+  <table class="rep">
+    <colgroup><col style="width:4.5%"><col style="width:8.5%"><col style="width:10%"><col style="width:7%">${('<col style="width:' + colw + '%">').repeat(n)}<col style="width:13.2%"><col style="width:9.5%"><col style="width:12.5%"></colgroup>
+    <thead>
       <tr class="rep-colh"><th rowspan="2">Bal. No.</th><th rowspan="2">Particulars</th><th rowspan="2">Drawing Dimensions</th><th rowspan="2">TOL</th><th colspan="${n}">Observations are in mm</th><th rowspan="2">Instrument Used.</th><th rowspan="2">Instrument No.</th><th rowspan="2">Remarks.</th></tr>
-      <tr class="rep-colh">${Array.from({length:n}, (_, i) => `<th>${i + 1}</th>`).join('')}</tr>
+      <tr class="rep-colh">${Array.from({length:n}, (_, i) => `<th>${start && i >= used ? '' : start + i + 1}</th>`).join('')}</tr>
     </thead>
     <tbody>${body}</tbody>
     <tbody class="rep-foot"><tr><td colspan="${total}">
@@ -1894,7 +1909,10 @@ function renderSheet(){
         </div>
       </div>
     </td></tr></tbody>
-  </table>${annexHTML()}${photosHTML()}`;
+  </table>
+  </div>`;
+  };
+  $('#sheet').innerHTML = sheets.map(table).join('') + annexHTML() + photosHTML();
 }
 
 /* ---------- photo pages ---------- */
@@ -2146,17 +2164,20 @@ async function balloonedPng(n){
 }
 
 async function buildWorkbook(ExcelJS){
-  const wb = new ExcelJS.Workbook(), H = S.header, n = cols(), T = 7 + n, g = genCls();
+  const wb = new ExcelJS.Workbook(), H = S.header, g = genCls();
   wb.creator = 'YETI QC'; wb.created = new Date(); wb.title = 'Dimensional Inspection Report ' + (H.reportNo || '');
   const fitW = (ws, land) => { ws.pageSetup = { paperSize:9, orientation:land === false ? 'portrait' : 'landscape', fitToPage:true, fitToWidth:1, fitToHeight:0, horizontalCentered:true, margins:{ left:.3, right:.3, top:.3, bottom:.4, header:.2, footer:.2 } }; ws.views = [{ showGridLines:false }]; };
 
-  /* ---------------- sheet 1: the report ---------------- */
-  const ws = wb.addWorksheet('Inspection Report'); fitW(ws);
+  /* ---------------- the report: one tab per set of pieces ---------------- */
+  const sheets = pieceSheets();
+  for(const [pi, { start, used, n }] of sheets.entries()){
+  const T = 7 + n;
+  const ws = wb.addWorksheet(sheets.length === 1 ? 'Inspection Report' : `Report ${pi + 1} (pieces ${start + 1}-${start + used})`); fitW(ws);
   const obsW = clamp(54 / n, 7, 11), widths = [6, 17, 17, 10].concat(Array(n).fill(obsW), [24, 15, 22]);
   widths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
   const ROW = (r, h) => { ws.getRow(r).height = h; };
   xlSet(xlMerge(ws, 1, 1, 1, T), { val:'ideaForge', bold:true, italic:true, size:11, color:'FF102F57', h:'right' }); ROW(1, 22);
-  xlSet(xlMerge(ws, 2, 1, 2, T), { val:'DIMENSIONAL INSPECTION REPORT', bold:true, size:16 }); ROW(2, 28);
+  xlSet(xlMerge(ws, 2, 1, 2, T), { val:'DIMENSIONAL INSPECTION REPORT' + (sheets.length > 1 ? `  (sheet ${pi + 1} of ${sheets.length})` : ''), bold:true, size:16 }); ROW(2, 28);
   const L2 = 5 + n, V2a = 6 + n, V2b = 7 + n, V1b = 4 + n;
   const meta = (r, l1, v1, l2, v2, r2) => {
     xlSet(xlMerge(ws, r, 1, r2 || r, 2), { val:l1, bold:true, h:'left' });
@@ -2173,7 +2194,7 @@ async function buildWorkbook(ExcelJS){
   const hd = (r1, c1, r2, c2, t) => xlSet(xlMerge(ws, r1, c1, r2, c2), { val:t, bold:true, fill:XL_HEAD });
   hd(8, 1, 9, 1, 'Bal. No.'); hd(8, 2, 9, 2, 'Particulars'); hd(8, 3, 9, 3, 'Drawing Dimensions'); hd(8, 4, 9, 4, 'TOL');
   hd(8, 5, 8, 4 + n, 'Observations are in mm');
-  for(let i = 0; i < n; i++) xlSet(ws.getCell(9, 5 + i), { val:i + 1, bold:true, fill:XL_HEAD });
+  for(let i = 0; i < n; i++) xlSet(ws.getCell(9, 5 + i), { val:start && i >= used ? '' : start + i + 1, bold:true, fill:XL_HEAD });
   hd(8, 5 + n, 9, 5 + n, 'Instrument Used.'); hd(8, 6 + n, 9, 6 + n, 'Instrument No.'); hd(8, 7 + n, 9, 7 + n, 'Remarks.');
   ROW(8, 20); ROW(9, 18);
   /* rows */
@@ -2187,7 +2208,7 @@ async function buildWorkbook(ExcelJS){
     xlSet(row.getCell(3), { val:r.dim, num:true }); lines = Math.max(lines, xlLines(r.dim, widths[2]));
     xlSet(row.getCell(4), { val:r.kind !== 'variable' ? '-' : fmtTol(t) });
     for(let i = 0; i < n; i++){
-      const cell = row.getCell(5 + i), info = i < S.qty ? cellInfo(r, i, g) : [], ng = info.some(c => c.st === 'ng');
+      const cell = row.getCell(5 + i), info = i < used ? cellInfo(r, start + i, g) : [], ng = info.some(c => c.st === 'ng');
       const fill = ng ? XL_RED : null;
       if(!info.length){ xlSet(cell, { val:'' }); continue; }
       const one = info.length === 1 && xlNum(info[0].txt);
@@ -2232,6 +2253,7 @@ async function buildWorkbook(ExcelJS){
   xlOutline(ws, 1, 1, s0 + 4, T);
   ws.pageSetup.printArea = `A1:${ws.getColumn(T).letter}${s0 + 4}`;
   ws.pageSetup.printTitlesRow = '8:9';
+  }
 
   /* ---------------- ballooned drawing ---------------- */
   const pages = annexPages();
