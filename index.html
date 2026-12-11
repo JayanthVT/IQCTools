@@ -187,6 +187,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--navy-2)}
 .row-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 10px}
 .row-g label,.row-r label,.rd label{display:grid;gap:2px;font-size:12px;color:var(--muted);font-weight:600}
 .row-g input,.row-g select{min-height:34px;padding:6px 9px}
+.row-g input[data-combo]{padding-right:28px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%2358698a'/%3E%3C/svg%3E") no-repeat right 10px center}
+#combo{position:fixed;z-index:40;overflow-y:auto;background:var(--card);border:1px solid #b9c6d9;border-radius:8px;box-shadow:0 8px 22px rgba(16,47,87,.22);padding:4px 0}
+#combo div{padding:8px 12px;cursor:pointer;font-size:14px}
+#combo div:hover,#combo div.on{background:var(--navy-3)}
+#combo div[aria-selected=true]{font-weight:700}
 .hint{font-size:11.5px;font-weight:400;color:var(--muted)}
 .hint.warn{color:var(--warn)}
 .row-r{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:flex-end}
@@ -499,8 +504,6 @@ dialog textarea{min-height:170px;font-family:ui-monospace,Consolas,monospace;fon
   </section>
 </main>
 
-<datalist id="dl-part"></datalist>
-<datalist id="dl-inst"></datalist>
 <datalist id="dl-stage"></datalist>
 
 <dialog id="pasteDlg">
@@ -1168,8 +1171,6 @@ function logoInto(el, cls){
   el.replaceWith(img);
 }
 logoInto($('#topLogo'));
-$('#dl-part').innerHTML = CFG.particulars.map(p => `<option value="${esc(p)}">`).join('');
-$('#dl-inst').innerHTML = CFG.instruments.map(i => `<option value="${esc(i.name)}">`).join('');
 $('#dl-stage').innerHTML = CFG.stages.map(p => `<option value="${esc(p)}">`).join('');
 
 /* =====================================================================
@@ -1563,11 +1564,11 @@ function rowHTML(r){
         <button class="icon-btn" data-act="del" type="button" aria-label="Remove row" title="Remove">✕</button>
       </div>
       <div class="row-g">
-        <label>Particulars<input type="text" class="f-name" list="dl-part" value="${esc(r.name)}" autocomplete="off"></label>
+        <label>Particulars<input type="text" class="f-name" data-combo="part" value="${esc(r.name)}" autocomplete="off"></label>
         <label>Drawing dimension<input type="text" class="f-dim" value="${esc(r.dim)}" autocomplete="off"></label>
         <label>Tolerance<input type="text" class="f-tol" value="${esc(r.tol)}" placeholder="±0,5 or +0,2/-0,1" ${r.kind !== 'variable' ? 'disabled' : ''} autocomplete="off"><span class="hint" data-tolhint></span></label>
       <label>Check type<select class="f-kind"><option value="variable"${r.kind === 'variable' ? ' selected' : ''}>Measured value</option><option value="attribute"${r.kind === 'attribute' ? ' selected' : ''}>Gauge: Ok / Not Ok</option><option value="zone"${r.kind === 'zone' ? ' selected' : ''}>Limit: must not exceed value</option></select></label>
-        <label>Instrument<input type="text" class="f-inst" list="dl-inst" value="${esc(r.inst)}" autocomplete="off"></label>
+        <label>Instrument<input type="text" class="f-inst" data-combo="inst" value="${esc(r.inst)}" autocomplete="off"></label>
         <label>Instrument no.<input type="text" class="f-instno" value="${esc(r.instNo)}" autocomplete="off"></label>
       </div>
       <div class="row-r"><label class="rem">Remarks<input type="text" class="f-rem" value="${esc(r.rem)}" autocomplete="off"></label></div>
@@ -1704,6 +1705,61 @@ rows$.addEventListener('change', e => {
     const next = rowHTML(r); el.outerHTML = next; refresh();
   }
 });
+/* Particulars and Instrument dropdown: opening it shows every choice, even when the box is already filled.
+   Typing narrows the list, and any other text can still be typed. */
+(function(){
+  const menu = document.createElement('div');
+  menu.id = 'combo'; menu.hidden = true; menu.setAttribute('role', 'listbox'); document.body.appendChild(menu);
+  let box = null, on = -1;
+  const all = el => el.dataset.combo === 'part' ? CFG.particulars : CFG.instruments.map(i => i.name);
+  const close = () => { menu.hidden = true; box = null; on = -1; };
+  function place(){
+    if(!box) return;
+    if(!box.isConnected) return close();
+    const b = box.getBoundingClientRect(), vh = window.visualViewport ? visualViewport.height : innerHeight;
+    const below = vh - b.bottom - 8, up = below < 160 && b.top > below;
+    menu.style.maxHeight = Math.max(80, Math.min(260, up ? b.top - 8 : below)) + 'px';
+    menu.style.left = b.left + 'px'; menu.style.width = b.width + 'px';
+    menu.style.top = (up ? b.top - menu.offsetHeight - 2 : b.bottom + 2) + 'px';
+  }
+  function open(el, typed){
+    const q = typed ? el.value.trim().toLowerCase() : '';
+    const list = all(el).filter(v => v.toLowerCase().includes(q));
+    if(!list.length) return close();
+    box = el; on = -1;
+    menu.innerHTML = list.map(v => `<div role="option" aria-selected="${v === el.value}">${esc(v)}</div>`).join('');
+    menu.hidden = false; menu.scrollTop = 0; place();
+    const sel = menu.querySelector('[aria-selected=true]');
+    if(sel) menu.scrollTop = sel.offsetTop - menu.clientHeight / 2;
+  }
+  function pick(v){
+    const el = box; close();
+    el.value = v; el.dispatchEvent(new Event('input', { bubbles:true })); close();
+  }
+  const isBox = el => el && el.dataset && el.dataset.combo;
+  rows$.addEventListener('focusin', e => { if(isBox(e.target)) open(e.target); });
+  rows$.addEventListener('click', e => { if(isBox(e.target) && menu.hidden) open(e.target); });
+  rows$.addEventListener('input', e => { if(isBox(e.target) && e.isTrusted) open(e.target, true); });
+  rows$.addEventListener('focusout', e => { if(e.target === box) close(); });
+  rows$.addEventListener('keydown', e => {
+    if(!isBox(e.target)) return;
+    if(menu.hidden){ if(e.key === 'ArrowDown'){ e.preventDefault(); open(e.target); } return; }
+    const items = [...menu.children];
+    if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+      e.preventDefault();
+      on = (on + (e.key === 'ArrowDown' ? 1 : on < 0 ? 0 : -1) + items.length) % items.length;
+      items.forEach((d, i) => d.classList.toggle('on', i === on)); items[on].scrollIntoView({ block:'nearest' });
+    }
+    else if(e.key === 'Enter' && on >= 0){ e.preventDefault(); pick(items[on].textContent); }
+    else if(e.key === 'Escape' || e.key === 'Tab') close();
+  });
+  menu.addEventListener('mousedown', e => e.preventDefault());      // keeps the cursor in the box while choosing
+  menu.addEventListener('click', e => { if(e.target.parentNode === menu) pick(e.target.textContent); });
+  addEventListener('scroll', e => { if(e.target !== menu) place(); }, true);
+  addEventListener('resize', place);
+  if(window.visualViewport) visualViewport.addEventListener('resize', place);
+})();
+
 rows$.addEventListener('focusin', e => {
   const el = e.target.closest('.row'); if(!el) return;
   if(view.active !== el.dataset.id){ view.active = el.dataset.id; updateOverlay(); }
