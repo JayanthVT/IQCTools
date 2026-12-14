@@ -276,7 +276,7 @@ dialog h3{margin:0 0 6px;font-size:18px}
     <div class="panel">
       <div class="sec-h"><h2>Instrument register</h2><button class="btn sm" id="btnAdd" type="button">+ Add instrument</button></div>
       <div class="bar">
-        <label class="fld"><span class="fl">Search</span><input type="search" id="fQ" placeholder="Asset no., description, make, serial…" autocomplete="off"></label>
+        <label class="fld"><span class="fl">Search</span><input type="search" id="fQ" placeholder="MET no., description, make, serial…" autocomplete="off"></label>
         <label class="fld"><span class="fl">Status</span>
           <select id="fStatus">
             <option value="all">All</option><option value="action">Needs action</option><option value="overdue">Overdue</option><option value="soon">Due soon</option>
@@ -285,7 +285,7 @@ dialog h3{margin:0 0 6px;font-size:18px}
         <label class="fld"><span class="fl">Category</span><select id="fCat"></select></label>
         <label class="fld"><span class="fl">Location</span><select id="fLoc"></select></label>
         <label class="fld"><span class="fl">Sort by</span>
-          <select id="fSort"><option value="due">Next due</option><option value="no">Asset no.</option><option value="name">Description</option><option value="last">Last calibrated</option></select></label>
+          <select id="fSort"><option value="due">Next due</option><option value="no">MET no.</option><option value="name">Description</option><option value="last">Last calibrated</option></select></label>
         <button class="btn sec sm" id="fClear" type="button">Clear filters</button>
       </div>
       <p class="muted small" id="listCount" role="status"></p>
@@ -344,15 +344,15 @@ dialog h3{margin:0 0 6px;font-size:18px}
     <div class="two w420">
       <div class="panel">
         <h2>Import the master list</h2>
-        <p class="lead">Excel (.xlsx) or CSV with one row per instrument. The columns are recognised by their names, and you see a preview before anything changes. Instruments are matched by asset number: a match updates that instrument, a new number adds one. Nothing is deleted.</p>
+        <p class="lead">Excel (.xlsx) or CSV with one row per instrument. The columns are recognised by their names, and you see a preview before anything changes. Instruments are matched by MET number: a match updates that instrument, a new number adds one. Nothing is deleted.</p>
         <label class="btn" style="cursor:pointer;display:inline-flex">Choose Excel or CSV file<input class="sr" type="file" id="fImport" accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
         <button class="btn sec" id="btnTemplate" type="button" style="margin-left:6px">Download template</button>
-        <p class="hint">Recognised columns: Asset no. (required), Description, Make, Model, Serial no., Category, Range, Least count, Location, Custodian, Interval (e.g. 12 or “1 year”), Last calibration, Next due, Calibration lab, Certificate no., Status (in use / retired / out of service / at lab), Needs calibration (yes / no), Last result (pass / adjusted / fail), Remarks. Dates may be dd-mm-yyyy, dd/mm/yyyy, yyyy-mm-dd, 05-Mar-2026 or real Excel dates; 05-06-2026 is read as 5 June.</p>
+        <p class="hint">The layout is the Calibration Master List: Sl. No., Instrument Description, Instrument Category, <b>MET Number (required)</b>, Product ID / Asset ID, Serial Number, Brand / Make, Model Number, Quantity, Department / Bin Owner, Location / Bin Number, Calibration Required (Yes/No), Last Calibration Date, Calibration Due Date, Next Due Date (Auto), Calibration Status, Calibration Vendor, Certificate Number, Calibration Frequency (Yearly, Half-Yearly, Quarterly, Monthly or e.g. “18 months”), Condition of Instrument, Remarks, Traceability, Internal / External Calibration, Approval Status, Verified By / Date. Every sheet with a MET Number column is read (the Master List and Other). Rows with no MET number, as on the Other sheet, are listed as OTH-001, OTH-002 … Next Due Date (Auto) and Calibration Status are worked out by the tracker and not read. Dates may be dd-mm-yyyy, dd/mm/yyyy, yyyy-mm-dd, 05-Mar-2026 or real Excel dates; 05-06-2026 is read as 5 June.</p>
         <p class="small" id="impMsg" role="status"></p>
       </div>
       <div class="panel">
         <h2>Export</h2>
-        <p class="lead">The register as it stands now, with status as of today. The Excel and CSV files are for sharing and reporting: they carry the latest calibration only. Use the backup to keep the full history.</p>
+        <p class="lead">The register as it stands now, with status as of today. The Excel file has the same columns as the Calibration Master List: instruments that need calibration on the “Calibration Master List” sheet, the rest on “Other”, plus a Dashboard and a Calibration history sheet. Excel and CSV carry the latest calibration only. Use the backup to keep the full history.</p>
         <div class="row-f"><button class="btn" id="btnXlsx" type="button">Excel (.xlsx)</button><button class="btn sec" id="btnCsv" type="button">CSV</button></div>
         <h3 style="margin-top:18px">Backup and restore</h3>
         <p class="lead" style="margin-bottom:8px">The register lives in this browser only. Keep a backup file, and use it to move the register to another computer.</p>
@@ -371,7 +371,7 @@ dialog h3{margin:0 0 6px;font-size:18px}
   <form id="itemForm" novalidate>
     <div class="dlg-h"><h3 id="itemTitle">Add instrument</h3><button class="icon-btn" type="button" data-close aria-label="Close">✕</button></div>
     <div class="grid-f">
-      <label class="fld"><span class="fl">Asset no. *</span><input type="text" id="iNo" maxlength="60" autocomplete="off" placeholder="e.g. IF/MET/001"><span class="err" id="iNoErr" hidden></span></label>
+      <label class="fld"><span class="fl">MET no. *</span><input type="text" id="iNo" maxlength="60" autocomplete="off" placeholder="e.g. IF/MET/001"><span class="err" id="iNoErr" hidden></span></label>
       <label class="fld wide"><span class="fl">Description</span><input type="text" id="iName" maxlength="160" placeholder="e.g. Digital vernier caliper 0–150 mm"></label>
       <label class="fld"><span class="fl">Category</span><input type="text" id="iCat" maxlength="60" list="dl-cat" autocomplete="off"></label>
       <label class="fld"><span class="fl">Make</span><input type="text" id="iMake" maxlength="80"></label>
@@ -380,10 +380,16 @@ dialog h3{margin:0 0 6px;font-size:18px}
       <label class="fld"><span class="fl">Range</span><input type="text" id="iRange" maxlength="80" placeholder="e.g. 0–150 mm"></label>
       <label class="fld"><span class="fl">Least count</span><input type="text" id="iLc" maxlength="40" placeholder="e.g. 0.01 mm"></label>
       <label class="fld"><span class="fl">Location</span><input type="text" id="iLoc" maxlength="80" list="dl-loc" autocomplete="off"></label>
-      <label class="fld"><span class="fl">Custodian</span><input type="text" id="iOwner" maxlength="80"></label>
+      <label class="fld"><span class="fl">Department / bin owner</span><input type="text" id="iOwner" maxlength="80"></label>
       <label class="fld"><span class="fl">Calibration interval (months)</span><input type="number" id="iIv" min="1" max="240" step="1" inputmode="numeric"><span class="hint">Suggests the next due date when you log a calibration.</span><span class="err" id="iIvErr" hidden></span></label>
       <label class="fld"><span class="fl">State</span><select id="iState"></select></label>
       <label class="fld" id="iDueWrap"><span class="fl">First calibration due <em class="echo" data-for="iDue"></em></span><input type="date" id="iDue" min="1950-01-01" max="2100-12-31"><span class="hint">Only until a calibration is logged. Then the due date comes from the record.</span><span class="err" id="iDueErr" hidden></span></label>
+      <label class="fld"><span class="fl">Product ID / Asset ID</span><input type="text" id="iAid" maxlength="60" autocomplete="off"></label>
+      <label class="fld"><span class="fl">Quantity</span><input type="text" id="iQty" maxlength="10" inputmode="numeric" autocomplete="off"></label>
+      <label class="fld"><span class="fl">Traceability</span><input type="text" id="iTrace" maxlength="40" list="dl-trace" autocomplete="off" placeholder="NABL / Non NABL"></label>
+      <label class="fld"><span class="fl">Internal / External calibration</span><input type="text" id="iHow" maxlength="40" list="dl-how" autocomplete="off"></label>
+      <label class="fld"><span class="fl">Approval status</span><input type="text" id="iAppr" maxlength="40" list="dl-appr" autocomplete="off"></label>
+      <label class="fld"><span class="fl">Verified by / date</span><input type="text" id="iVer" maxlength="60" autocomplete="off"></label>
       <label class="fld wide"><span class="fl">Remarks</span><input type="text" id="iRem" maxlength="500"></label>
     </div>
     <label class="chk" style="margin-top:12px"><input type="checkbox" id="iReq" checked> <span>Needs periodic calibration (untick for items that are only checked, such as fixtures)</span></label>
@@ -432,6 +438,9 @@ dialog h3{margin:0 0 6px;font-size:18px}
 
 <datalist id="dl-cat"></datalist>
 <datalist id="dl-loc"></datalist>
+<datalist id="dl-trace"><option value="NABL"><option value="Non NABL"></datalist>
+<datalist id="dl-how"><option value="External"><option value="Internal"></datalist>
+<datalist id="dl-appr"><option value="Approved"><option value="Pending"><option value="NA"></datalist>
 <div id="toast" hidden><span id="toastMsg"></span><button class="link" id="toastAct" type="button" hidden></button></div>
 <script id="core">
 /* ---------- configuration: the lines to edit when this file goes into the repo ---------- */
@@ -651,6 +660,7 @@ function cleanItem(r){
   return {
     id:str(r.id).slice(0, 40) || uid(), no, name:str(r.name).slice(0, 160), make:str(r.make).slice(0, 80), model:str(r.model).slice(0, 80), serial:str(r.serial).slice(0, 80),
     cat:str(r.cat).slice(0, 60), range:str(r.range).slice(0, 80), lc:str(r.lc).slice(0, 40), loc:str(r.loc).slice(0, 80), owner:str(r.owner).slice(0, 80), remarks:str(r.remarks).slice(0, 500),
+    assetId:str(r.assetId).slice(0, 60), qty:str(r.qty).slice(0, 10), cond:str(r.cond).slice(0, 60), trace:str(r.trace).slice(0, 40), how:str(r.how).slice(0, 40), appr:str(r.appr).slice(0, 40), ver:str(r.ver).slice(0, 60),
     interval:iv >= 1 && iv <= 240 ? iv : 0, state:STATES.includes(r.state) ? r.state : 'active', calReq:r.calReq !== false, due:isDay(r.due) ? r.due : '',
     cals:(Array.isArray(r.cals) ? r.cals.slice(0, CFG.maxCals) : []).map(cleanCal).filter(Boolean)
   };
@@ -701,7 +711,7 @@ function buildICS(items, o){
     if(daysBetween(today, st.due) < 0) continue;
     if(horizon != null && daysBetween(today, st.due) > horizon) continue;
     const lc = latestCal(it);
-    const desc = [`Asset no.: ${it.no}`, it.name && `Description: ${it.name}`, (it.make || it.model) && `Make / model: ${[it.make, it.model].filter(Boolean).join(' ')}`, it.serial && `Serial no.: ${it.serial}`, it.loc && `Location: ${it.loc}`,
+    const desc = [`MET no.: ${it.no}`, it.name && `Description: ${it.name}`, (it.make || it.model) && `Make / model: ${[it.make, it.model].filter(Boolean).join(' ')}`, it.serial && `Serial no.: ${it.serial}`, it.loc && `Location: ${it.loc}`,
       lc && `Last calibration: ${fmtDMY(lc.date)}${lc.lab ? ' by ' + lc.lab : ''}${lc.cert ? ' (certificate ' + lc.cert + ')' : ''}`, `Calibration due: ${fmtDMY(st.due)}`].filter(Boolean).join('\n');
     const tag = `${it.no}${it.name ? ' ' + it.name : ''}`.replace(/\s+/g, ' ');
     const pre = addDays(st.due, -lead);
@@ -735,23 +745,35 @@ function csvParse(text){
 }
 function csvCell(v){
   let s = v == null ? '' : String(v);
-  if(/^[=+\-@\t\r]/.test(s)) s = "'" + s;                  // a text cell must never be read as a spreadsheet formula
+  if(/^[=+@\t\r]/.test(s) || /^-(?!$)/.test(s)) s = "'" + s;                  // a text cell must never be read as a spreadsheet formula
   return /[",\r\n;\t]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 const csvStringify = rows => '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 
-/* ---------- register -> table (used by the Excel and CSV exports) ---------- */
-const EXPORT_HEAD = ['Asset no.', 'Description', 'Make', 'Model', 'Serial no.', 'Category', 'Range', 'Least count', 'Location', 'Custodian', 'Calibration interval (months)', 'Last calibration', 'Next due', 'Days left', 'Calibration status', 'Instrument state', 'Needs calibration', 'Calibration lab', 'Certificate no.', 'Last result', 'Remarks'];
-const EXPORT_DATE_COLS = [11, 12];                // columns holding dates (0-based), so the Excel export can write real dates
+/* ---------- register -> table (used by the Excel and CSV exports) ----------
+   The columns are the columns of the Calibration Master List (IFG Hanger), in the same order. Instruments that need calibration go on the
+   "Calibration Master List" sheet, the rest on "Other". The same headings are read back by the import. */
+const MASTER_HEAD = ['Sl. No.', 'Instrument Description', 'Instrument Category', 'MET Number', 'Product ID / Asset ID', 'Serial Number', 'Brand / Make', 'Model Number', 'Quantity', 'Department / Bin Owner', 'Location / Bin Number', 'Calibration Required (Yes/No)', 'Last Calibration Date', 'Calibration Due Date', 'Next Due Date (Auto)', 'Calibration Status', 'Calibration Vendor', 'Certificate Number', 'Calibration Frequency', 'Condition of Instrument', 'Remarks', 'Traceability (NABL / ISO)', 'Internal / External Calibration', 'Approval Status', 'Verified By / Date'];
+const OTHER_HEAD = MASTER_HEAD.map(x => x === 'Calibration Vendor' ? 'Calibration Vendor / Lab Name' : x);
+const EXPORT_DATE_COLS = [12, 13, 14, 24];        // 0-based: last calibration, due date, next due (auto), verified date
+const SHEET_WIDTHS = [10, 44, 21, 15, 21, 17, 20, 22, 11, 25, 24, 31, 24, 23, 21, 20, 20, 21, 23, 24, 10, 24, 28, 18, 18];
+const FREQ_TEXT = { 1:'Monthly', 3:'Quarterly', 6:'Half-Yearly', 12:'Yearly' };
+const freqText = iv => FREQ_TEXT[iv] || (iv ? iv + ' months' : '');
+const isOth = no => /^OTH-\d+$/i.test(String(no));            // instruments listed without a MET number get OTH-001, OTH-002 ... and the MET column stays blank
+const CAL_TEXT = { ok:'Completed', soon:'Completed', overdue:'Overdue', nodate:'Pending', out:'Pending', lab:'Pending', retired:'NA', notreq:'NA' };
+const COND_TEXT = { out:'Out of service', lab:'At calibration lab', retired:'Retired' };
 function registerRows(items, today, lead, df){
   df = df || fmtDMY;
-  return items.map(it => {
+  return items.map((it, i) => {
     const st = calStatus(it, today, lead), lc = latestCal(it), due = st.due || dueOf(it);
-    return [it.no, it.name, it.make, it.model, it.serial, it.cat, it.range, it.lc, it.loc, it.owner, it.interval || '', lc ? df(lc.date) : '', due ? df(due) : '', st.left != null ? st.left : '',
-      STATUS[st.key].label + (st.failed ? ' (failed calibration)' : ''), STATE_LABEL[it.state], it.calReq === false ? 'No' : 'Yes', lc ? lc.lab : '', lc ? lc.cert : '', lc ? RESULT_LABEL[lc.result].split(' (')[0] : '', it.remarks];
+    const auto = lc && FREQ_TEXT[it.interval] ? addMonths(lc.date, it.interval) : '';
+    const ver = isDay(it.ver) ? df(it.ver) : it.ver;
+    return [isOth(it.no) ? +String(it.no).slice(4) : i + 1, it.name, it.cat, isOth(it.no) ? '' : it.no, it.assetId, it.serial, it.make, it.model, it.qty, it.owner, it.loc, it.calReq === false ? 'No' : 'Yes',
+      lc ? df(lc.date) : '', due ? df(due) : '', auto ? df(auto) : '', CAL_TEXT[st.key], lc ? lc.lab : '', lc ? lc.cert : '', freqText(it.interval),
+      it.state === 'active' ? (it.cond || 'Good') : COND_TEXT[it.state], it.remarks, it.trace, it.how, it.appr, ver];
   });
 }
-const HISTORY_HEAD = ['Asset no.', 'Description', 'Calibration date', 'Result', 'Calibration lab', 'Certificate no.', 'Next due', 'Notes'];
+const HISTORY_HEAD = ['MET Number', 'Description', 'Calibration date', 'Result', 'Calibration lab', 'Certificate no.', 'Next due', 'Notes'];
 const HISTORY_DATE_COLS = [2, 6];
 function historyRows(items, df){
   df = df || fmtDMY; const out = [];
@@ -761,39 +783,49 @@ function historyRows(items, df){
 
 /* ---------- import a master list (Excel or CSV) ---------- */
 const COLS = [
-  { key:'no',       label:'Asset no.',       syn:['assetno', 'assetnumber', 'instrumentno', 'instrumentid', 'instrumentnumber', 'idno', 'id', 'equipmentno', 'equipmentid', 'gaugeno', 'toolno', 'tagno', 'calibrationid', 'itemno', 'controlno'] },
-  { key:'name',     label:'Description',     syn:['description', 'instrument', 'instrumentname', 'equipment', 'equipmentname', 'name', 'particulars', 'item', 'gauge', 'instrumentdescription', 'nameofinstrument', 'nameofequipment'] },
-  { key:'make',     label:'Make',            syn:['make', 'manufacturer', 'brand', 'mfr', 'mfg'] },
+  { key:'no',       label:'MET Number',      syn:['metnumber', 'metno', 'met', 'assetno', 'assetnumber', 'instrumentno', 'instrumentid', 'instrumentnumber', 'idno', 'id', 'equipmentno', 'equipmentid', 'gaugeno', 'toolno', 'tagno', 'calibrationid', 'itemno', 'controlno'] },
+  { key:'name',     label:'Description',     syn:['instrumentdescription', 'description', 'instrument', 'instrumentname', 'equipment', 'equipmentname', 'name', 'particulars', 'item', 'gauge', 'instrumentdescription', 'nameofinstrument', 'nameofequipment'] },
+  { key:'make',     label:'Make',            syn:['brandmake', 'make', 'manufacturer', 'brand', 'mfr', 'mfg'] },
   { key:'model',    label:'Model',           syn:['model', 'modelno', 'modelnumber'] },
   { key:'serial',   label:'Serial no.',      syn:['serialno', 'serialnumber', 'serial', 'instrumentserialno'] },
-  { key:'cat',      label:'Category',        syn:['category', 'type', 'instrumenttype', 'class', 'group', 'equipmenttype'] },
+  { key:'cat',      label:'Category',        syn:['instrumentcategory', 'category', 'type', 'instrumenttype', 'class', 'group', 'equipmenttype'] },
   { key:'range',    label:'Range',           syn:['range', 'measuringrange', 'capacity', 'size'] },
   { key:'lc',       label:'Least count',     syn:['leastcount', 'resolution', 'lc', 'leastcountmm'] },
-  { key:'loc',      label:'Location',        syn:['location', 'dept', 'department', 'area', 'storagelocation', 'stationlocation', 'lablocation'] },
-  { key:'owner',    label:'Custodian',       syn:['custodian', 'owner', 'responsible', 'incharge', 'user', 'responsibleperson', 'assignedto'] },
+  { key:'loc',      label:'Location',        syn:['locationbinnumber', 'location', 'dept', 'department', 'area', 'storagelocation', 'stationlocation', 'lablocation'] },
+  { key:'owner',    label:'Department / Bin Owner', syn:['departmentbinowner', 'custodian', 'owner', 'responsible', 'incharge', 'user', 'responsibleperson', 'assignedto'] },
   { key:'interval', label:'Interval',        syn:['interval', 'frequency', 'calibrationfrequency', 'calibrationinterval', 'intervalmonths', 'calibrationintervalmonths', 'freq', 'periodicity', 'calfrequency'] },
   { key:'last',     label:'Last calibration', syn:['lastcalibration', 'lastcalibrationdate', 'calibrationdate', 'calibrateddate', 'lastcaldate', 'dateofcalibration', 'calibdate', 'lastcal', 'calibrationdoneon', 'calibrateddateon', 'calibratedon', 'lastcalibrated', 'lastcalibratedon', 'lastcalibrationon', 'lastcaldate', 'lastcalon'] },
   { key:'due',      label:'Next due',        syn:['nextdue', 'duedate', 'nextcalibration', 'nextcalibrationdate', 'caldue', 'calibrationdue', 'nextcaldate', 'nextcalibdate', 'validupto', 'calibrationduedate', 'nextcalibrationdue', 'duedateofcalibration', 'nextcalibrationon', 'nextdueon', 'duedateon', 'nextcalibdue', 'nextcalon', 'nextcalibrationduedate'] },
-  { key:'lab',      label:'Calibration lab', syn:['calibrationlab', 'calibratedby', 'agency', 'calibrationagency', 'lab', 'laboratory', 'calibrationlaboratory', 'calibrationvendor'] },
+  { key:'lab',      label:'Calibration lab', syn:['calibrationvendorlabname', 'calibrationvendor', 'calibrationlab', 'calibratedby', 'agency', 'calibrationagency', 'lab', 'laboratory', 'calibrationlaboratory', 'calibrationvendor'] },
   { key:'cert',     label:'Certificate no.', syn:['certificateno', 'certno', 'certificatenumber', 'certificate', 'calibrationcertificate', 'calibrationcertificateno', 'certificateref'] },
   { key:'res',      label:'Last result',     syn:['lastresult', 'result', 'calibrationresult', 'lastcalibrationresult'] },
-  { key:'req',      label:'Needs calibration', syn:['needscalibration', 'calibrationrequired', 'calibrationreq', 'calrequired', 'calreq'] },
+  { key:'req',      label:'Needs calibration', syn:['calibrationrequiredyesno', 'needscalibration', 'calibrationrequired', 'calibrationreq', 'calrequired', 'calreq'] },
   { key:'state',    label:'Status',          syn:['status', 'state', 'currentstatus', 'instrumentstatus', 'instrumentstate'] },
-  { key:'remarks',  label:'Remarks',         syn:['remarks', 'remark', 'notes', 'comments', 'note'] }
+  { key:'remarks',  label:'Remarks',         syn:['remarks', 'remark', 'notes', 'comments', 'note'] },
+  { key:'sl',       label:'Sl. No.',         syn:['slno', 'sno', 'srno', 'slnumber'] },
+  { key:'assetId',  label:'Product ID / Asset ID', syn:['productidassetid', 'productid', 'assetid', 'productassetid'] },
+  { key:'qty',      label:'Quantity',        syn:['quantity', 'qty'] },
+  { key:'cond',     label:'Condition',       syn:['conditionofinstrument', 'condition'] },
+  { key:'trace',    label:'Traceability',    syn:['traceabilitynabliso', 'traceability', 'nabl'] },
+  { key:'how',      label:'Internal / External', syn:['internalexternalcalibration', 'internalexternal'] },
+  { key:'appr',     label:'Approval status', syn:['approvalstatus', 'approval'] },
+  { key:'ver',      label:'Verified by / date', syn:['verifiedbydate', 'verifiedby'] }
 ];
+/* columns the tracker works out itself: they are recognised and left alone */
+const CALC_HEADS = ['nextduedateauto', 'nextdueauto', 'calibrationstatus'];
 function mapHeaders(headers){
-  const map = {}, unmapped = [];
+  const map = {}, unmapped = [], calc = [];
   headers.forEach((h, i) => {
     const n = String(h == null ? '' : h).toLowerCase().replace(/[^a-z0-9]/g, '');
     if(!n) return;
     const col = COLS.find(c => c.syn.includes(n) && map[c.key] == null);
-    if(col) map[col.key] = i; else unmapped.push(String(h).trim());
+    if(col) map[col.key] = i; else if(CALC_HEADS.includes(n)) calc.push(String(h).trim()); else unmapped.push(String(h).trim());
   });
-  return { map, unmapped };
+  return { map, unmapped, calc };
 }
 function parseState(v){
   const s = String(v == null ? '' : v).trim().toLowerCase(); if(!s) return null;
-  if(/^(active|in ?use|ok|working|serviceable|valid|in calibration|calibrated|in date)$/.test(s)) return 'active';
+  if(/^(active|in ?use|ok|good|working|serviceable|valid|in calibration|calibrated|in date)$/.test(s)) return 'active';
   if(/retired|scrap|obsolete|disposed|condemn/.test(s)) return 'retired';
   if(/out of service|oos|repair|reject|quarantine|defective|damaged|not in use|unserviceable/.test(s)) return 'out';
   if(/at (the )?(calibration )?lab|sent for|under calibration|with (the )?lab|at calibration/.test(s)) return 'lab';
@@ -826,43 +858,61 @@ const cellText = v => {
   }
   return String(v).trim();
 };
-const FIELD_LABEL = { name:'description', make:'make', model:'model', serial:'serial no.', cat:'category', range:'range', lc:'least count', loc:'location', owner:'custodian', interval:'interval', remarks:'remarks', state:'status', calReq:'needs calibration' };   // last result is compared separately, see diffItems
+const FIELD_LABEL = { name:'description', make:'make', model:'model', serial:'serial no.', cat:'category', range:'range', lc:'least count', loc:'location', owner:'custodian', interval:'interval', remarks:'remarks', state:'status', calReq:'needs calibration', assetId:'product / asset ID', qty:'quantity', cond:'condition', trace:'traceability', how:'internal / external', appr:'approval', ver:'verified by / date' };   // last result is compared separately, see diffItems
 /* table = {headers:[...], rows:[[...]]} of raw cell values. Nothing is changed here: the result is a plan the person confirms. */
 function planImport(table, existing, today, defIv){
-  const { map, unmapped } = mapHeaders(table.headers);
-  const plan = { map, unmapped, defIv:defIv || 0, entries:[], counts:{ add:0, update:0, same:0, skip:0 }, warnings:[], dayFirst:0 };
-  if(map.no == null){ plan.fatal = 'No column for the asset number was found. Name it "Asset no.", "Instrument no." or "ID no.".'; return plan; }
-  const byKey = new Map(existing.map(it => [squash(it.no), it])), seen = new Map();
-  table.rows.forEach((row, ri) => {
-    const get = k => map[k] == null ? undefined : row[map[k]];
-    if(!row.some(c => cellText(c) !== '')) return;
-    const rowNo = ri + 2, no = cellText(get('no')).slice(0, 60), warns = [];
-    const e = { rowNo, no, warns };
-    if(!no){ e.status = 'skip'; e.reason = 'No asset no.'; plan.entries.push(e); plan.counts.skip++; return; }
-    const key = squash(no);
-    if(seen.has(key)){ const prev = seen.get(key); prev.status = 'skip'; prev.reason = `Duplicate of row ${rowNo}: the later row is used`; plan.counts[prev.counted]--; plan.counts.skip++; prev.counted = 'skip'; }
-    const f = { no };
-    for(const k of ['name', 'make', 'model', 'serial', 'cat', 'range', 'lc', 'loc', 'owner', 'remarks']){ const v = cellText(get(k)); if(v) f[k] = v; }
-    for(const k of ['last', 'due']){ if(map[k] == null) continue; const r = toISODate(get(k)); if(!r) continue; if(r.bad) warns.push(`${COLS.find(c => c.key === k).label} "${cellText(get(k)).slice(0, 20)}" is not a date and was ignored`); else { f[k] = r.iso; if(r.amb) plan.dayFirst++; } }
-    if(map.interval != null && cellText(get('interval')) !== ''){ const iv = parseInterval(get('interval')); if(iv) f.interval = iv; else warns.push(`Interval "${cellText(get('interval')).slice(0, 20)}" was not understood and was ignored`); }
-    if(map.res != null){ const r = parseResult(cellText(get('res'))); if(r) f.res = r; else if(r === undefined) warns.push(`Last result "${cellText(get('res')).slice(0, 20)}" was not understood and was ignored`); }
-    if(map.req != null){ const yn = parseYesNo(cellText(get('req'))); if(yn === true || yn === false) f.calReq = yn; else if(yn === undefined) warns.push(`Needs calibration "${cellText(get('req')).slice(0, 20)}" was not understood: left as it was`); }
-    if(map.state != null){ const st = parseState(cellText(get('state'))); if(st) f.state = st; else if(st === undefined) warns.push(`Status "${cellText(get('state')).slice(0, 20)}" was not understood: left as it was`); }
-    f.lab = cellText(get('lab')).slice(0, 120); f.cert = cellText(get('cert')).slice(0, 80);
-    e.fields = f;
-    const cur = byKey.get(key);
-    if(cur){ const after = applyEntry(cur, f, defIv); e.changes = diffItems(cur, after); e.status = e.changes.length ? 'update' : 'same'; }
-    else { e.status = 'add'; e.changes = []; }
-    if(e.status === 'add' && !f.last && !f.due) warns.push('No calibration date: it will show as "No due date" until a calibration is logged');
-    e.counted = e.status; plan.counts[e.status]++; seen.set(key, e); plan.entries.push(e);
+  const parts = table.parts || [{ headers:table.headers, rows:table.rows, sheet:table.sheet || '', firstRow:2 }];
+  const maps = parts.map(p => mapHeaders(p.headers));
+  const plan = { map:{}, unmapped:[], calc:[], defIv:defIv || 0, entries:[], counts:{ add:0, update:0, same:0, skip:0 }, warnings:[], dayFirst:0 };
+  maps.forEach(m => {
+    for(const k of Object.keys(m.map)) if(plan.map[k] == null) plan.map[k] = m.map[k];
+    m.unmapped.forEach(u => { if(!plan.unmapped.includes(u)) plan.unmapped.push(u); });
+    m.calc.forEach(u => { if(!plan.calc.includes(u)) plan.calc.push(u); });
   });
+  if(!maps.some(m => m.map.no != null)){ plan.fatal = 'No column for the MET number was found. Name it "MET Number" (or "Instrument no." or "ID no.").'; return plan; }
+  const byKey = new Map(existing.map(it => [squash(it.no), it])), seen = new Map();
+  let anon = 0, noMet = 0;
+  parts.forEach((part, pi) => {
+    const map = maps[pi].map; if(map.no == null) return;
+    part.rows.forEach((row, ri) => {
+      const get = k => map[k] == null ? undefined : row[map[k]];
+      if(!row.some(c => cellText(c) !== '')) return;
+      const rowNo = (part.firstRow || 2) + ri, warns = [];
+      let no = cellText(get('no')).slice(0, 60);
+      if(!no && (cellText(get('name')) || cellText(get('assetId')))){          // the "Other" sheet has no MET numbers: number them OTH-001 ... from the Sl. No.
+        const sl = Number(cellText(get('sl')));
+        no = 'OTH-' + String(Number.isInteger(sl) && sl > 0 ? sl : ++anon).padStart(3, '0'); noMet++;
+      }
+      const e = { rowNo, where:(part.sheet ? part.sheet + ', ' : '') + 'row ' + rowNo, no, warns };
+      if(!no){ e.status = 'skip'; e.reason = 'No MET number or description'; plan.entries.push(e); plan.counts.skip++; return; }
+      const key = squash(no);
+      if(seen.has(key)){ const prev = seen.get(key); prev.status = 'skip'; prev.reason = `Duplicate of ${e.where}: the later row is used`; plan.counts[prev.counted]--; plan.counts.skip++; prev.counted = 'skip'; }
+      const f = { no };
+      for(const k of ['name', 'make', 'model', 'serial', 'cat', 'range', 'lc', 'loc', 'owner', 'remarks', 'assetId', 'qty', 'trace', 'how', 'appr', 'ver', 'cond']){ const v = cellText(get(k)); if(v) f[k] = v; }
+      for(const k of ['last', 'due']){ if(map[k] == null) continue; const r = toISODate(get(k)); if(!r) continue; if(r.bad) warns.push(`${COLS.find(c => c.key === k).label} "${cellText(get(k)).slice(0, 20)}" is not a date and was ignored`); else { f[k] = r.iso; if(r.amb) plan.dayFirst++; } }
+      if(map.interval != null && cellText(get('interval')) !== ''){ const iv = parseInterval(get('interval')); if(iv) f.interval = iv; else warns.push(`Interval "${cellText(get('interval')).slice(0, 20)}" was not understood and was ignored`); }
+      if(map.res != null){ const r = parseResult(cellText(get('res'))); if(r) f.res = r; else if(r === undefined) warns.push(`Last result "${cellText(get('res')).slice(0, 20)}" was not understood and was ignored`); }
+      if(map.req != null){ const yn = parseYesNo(cellText(get('req'))); if(yn === true || yn === false) f.calReq = yn; else if(yn === undefined) warns.push(`Needs calibration "${cellText(get('req')).slice(0, 20)}" was not understood: left as it was`); }
+      if(map.state != null){ const st = parseState(cellText(get('state'))); if(st) f.state = st; else if(st === undefined) warns.push(`Status "${cellText(get('state')).slice(0, 20)}" was not understood: left as it was`); }
+      if(f.cond && !f.state){ const st = parseState(f.cond); if(st) f.state = st; }          // "Condition of Instrument": Good = in use, Out of service, Retired, At calibration lab
+      if(f.ver){ const pd = parseDateText(f.ver); if(pd) f.ver = pd.iso; }               // a typed date in "Verified By / Date" is kept as a date
+      f.lab = cellText(get('lab')).slice(0, 120); f.cert = cellText(get('cert')).slice(0, 80);
+      e.fields = f;
+      const cur = byKey.get(key);
+      if(cur){ const after = applyEntry(cur, f, defIv); e.changes = diffItems(cur, after); e.status = e.changes.length ? 'update' : 'same'; }
+      else { e.status = 'add'; e.changes = []; }
+      if(e.status === 'add' && !f.last && !f.due && f.calReq !== false) warns.push('No calibration date: it will show as "No due date" until a calibration is logged');
+      e.counted = e.status; plan.counts[e.status]++; seen.set(key, e); plan.entries.push(e);
+    });
+  });
+  if(noMet) plan.warnings.push(`${noMet} row${noMet > 1 ? 's have' : ' has'} no MET number (the Other sheet): ${noMet > 1 ? 'they are' : 'it is'} listed as OTH-001, OTH-002 … from the Sl. No. column. Export writes the MET column blank again for these.`);
   if(plan.dayFirst) plan.warnings.push(`${plan.dayFirst} date${plan.dayFirst > 1 ? 's' : ''} such as 05-06-2026 could be read either way. They were read day first (5 June).`);
   return plan;
 }
 /* the item that results from one import row (never mutates its input) */
 function applyEntry(base, f, defIv){
-  const it = base ? JSON.parse(JSON.stringify(base)) : cleanItem({ no:f.no, interval:defIv || 0 });
-  for(const k of ['name', 'make', 'model', 'serial', 'cat', 'range', 'lc', 'loc', 'owner', 'remarks']) if(f[k] != null && f[k] !== '') it[k] = f[k];
+  const it = base ? JSON.parse(JSON.stringify(base)) : cleanItem({ no:f.no, interval:f.calReq === false ? 0 : (defIv || 0) });
+  for(const k of ['name', 'make', 'model', 'serial', 'cat', 'range', 'lc', 'loc', 'owner', 'remarks', 'assetId', 'qty', 'cond', 'trace', 'how', 'appr', 'ver']) if(f[k] != null && f[k] !== '') it[k] = f[k];
   if(f.interval) it.interval = f.interval;
   if(f.state) it.state = f.state;
   if(f.calReq === true || f.calReq === false) it.calReq = f.calReq;
@@ -1079,10 +1129,10 @@ function renderList(){
   const box = $('#listBox');
   if(!all){ box.innerHTML = `<div class="empty"><b>No instruments yet</b>Add one, or import the master list.<div class="row"><button class="btn" data-act="add" type="button">+ Add instrument</button><button class="btn sec" data-act="gotoImport" type="button">Import master list</button></div></div>`; return; }
   if(!vis.length){ box.innerHTML = `<div class="empty"><b>No instruments match</b>Change or clear the filters.</div>`; return; }
-  box.innerHTML = `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Asset no.</th><th>Description</th><th>Category</th><th>Location</th><th>Last calibrated</th><th>Next due</th><th>Status</th></tr></thead><tbody>`
+  box.innerHTML = `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>MET no.</th><th>Description</th><th>Category</th><th>Location</th><th>Last calibrated</th><th>Next due</th><th>Status</th></tr></thead><tbody>`
     + vis.slice(0, ROW_CAP).map(it => {
       const st = stOf(it), lc = latestCal(it), due = st.due || dueOf(it);
-      return `<tr data-id="${esc(it.id)}"><td class="first" data-l="Asset no."><button class="no" type="button" data-act="open" data-id="${esc(it.id)}">${esc(it.no)}</button></td>`
+      return `<tr data-id="${esc(it.id)}"><td class="first" data-l="MET no."><button class="no" type="button" data-act="open" data-id="${esc(it.id)}">${esc(it.no)}</button></td>`
         + `<td data-l="Description">${esc(it.name)}<span class="sub">${esc([it.make, it.model].filter(Boolean).join(' '))}${it.serial ? ' · S/N ' + esc(it.serial) : ''}</span></td>`
         + `<td data-l="Category">${esc(it.cat)}</td><td data-l="Location">${esc(it.loc)}</td>`
         + `<td class="num" data-l="Last calibrated">${lc ? fmtDMY(lc.date) : '–'}</td>`
@@ -1113,6 +1163,7 @@ function openItemDlg(id, fromDetail){
   const f = (k, v) => { $('#' + k).value = v == null ? '' : v; };
   f('iNo', it ? it.no : ''); f('iName', it ? it.name : ''); f('iCat', it ? it.cat : ''); f('iMake', it ? it.make : ''); f('iModel', it ? it.model : '');
   f('iSerial', it ? it.serial : ''); f('iRange', it ? it.range : ''); f('iLc', it ? it.lc : ''); f('iLoc', it ? it.loc : ''); f('iOwner', it ? it.owner : '');
+  f('iAid', it ? it.assetId : ''); f('iQty', it ? it.qty : '1'); f('iTrace', it ? it.trace : ''); f('iHow', it ? it.how : ''); f('iAppr', it ? it.appr : ''); f('iVer', it ? it.ver : '');
   f('iIv', it ? (it.interval || '') : S.settings.defaultInterval); f('iState', it ? it.state : 'active'); f('iDue', it ? it.due : ''); f('iRem', it ? it.remarks : '');
   $('#iReq').checked = it ? it.calReq !== false : true;
   $('#iDueWrap').hidden = !!(it && it.cals.length);
@@ -1125,8 +1176,8 @@ $('#itemForm').addEventListener('submit', e => {
   const no = $('#iNo').value.trim(), cur = UI.editId ? byId(UI.editId) : null;
   let ok = true;
   const dupe = S.items.find(i => squash(i.no) === squash(no) && (!cur || i.id !== cur.id));
-  if(!no){ setErr('iNoErr', 'Enter the asset number.'); ok = false; }
-  else if(!squash(no)){ setErr('iNoErr', 'The asset number needs at least one letter or digit.'); ok = false; }
+  if(!no){ setErr('iNoErr', 'Enter the MET number.'); ok = false; }
+  else if(!squash(no)){ setErr('iNoErr', 'The MET number needs at least one letter or digit.'); ok = false; }
   else if(dupe){ setErr('iNoErr', `“${dupe.no}” is already in the register${dupe.name ? ' (' + dupe.name + ')' : ''}.`); ok = false; }
   else setErr('iNoErr', '');
   const ivRaw = $('#iIv').value.trim(); let iv = 0;
@@ -1136,7 +1187,7 @@ $('#itemForm').addEventListener('submit', e => {
   if(!ok) return;
   const next = cleanItem({
     id:cur ? cur.id : '', no, name:$('#iName').value, make:$('#iMake').value, model:$('#iModel').value, serial:$('#iSerial').value, cat:$('#iCat').value, range:$('#iRange').value, lc:$('#iLc').value,
-    loc:$('#iLoc').value, owner:$('#iOwner').value, remarks:$('#iRem').value, interval:iv, state:$('#iState').value, calReq:$('#iReq').checked, due:cur && cur.cals.length ? cur.due : due, cals:cur ? cur.cals : []
+    loc:$('#iLoc').value, owner:$('#iOwner').value, remarks:$('#iRem').value, assetId:$('#iAid').value, qty:$('#iQty').value, trace:$('#iTrace').value, how:$('#iHow').value, appr:$('#iAppr').value, ver:$('#iVer').value, cond:cur ? cur.cond : '', interval:iv, state:$('#iState').value, calReq:$('#iReq').checked, due:cur && cur.cals.length ? cur.due : due, cals:cur ? cur.cals : []
   });
   if(!cur && S.items.length >= CFG.maxItems){ toast('The register is full (' + CFG.maxItems + ' instruments).'); return; }
   if(cur) S.items[S.items.indexOf(cur)] = next; else S.items.push(next);
@@ -1158,8 +1209,9 @@ function renderDetail(){
   $('#detTitle').textContent = it.no + (it.name ? ' · ' + it.name : '');
   $('#detChip').innerHTML = chip(st) + (st.left != null ? ` <span class="left">${esc(describeLeft(st))}</span>` : '');
   const rows = [
-    ['Make / model', [it.make, it.model].filter(Boolean).join(' ')], ['Serial no.', it.serial], ['Category', it.cat], ['Range', it.range], ['Least count', it.lc], ['Location', it.loc], ['Custodian', it.owner],
+    ['Make / model', [it.make, it.model].filter(Boolean).join(' ')], ['Serial no.', it.serial], ['Product ID / Asset ID', it.assetId], ['Quantity', it.qty], ['Category', it.cat], ['Range', it.range], ['Least count', it.lc], ['Location', it.loc], ['Department / owner', it.owner],
     ['Interval', it.interval ? plural(it.interval, 'month') : 'not set'], ['State', STATE_LABEL[it.state] + (it.calReq === false ? ' · calibration not required' : '')],
+    ['Traceability', it.trace], ['Calibration type', it.how], ['Approval', it.appr], ['Verified by / date', isDay(it.ver) ? fmtDMY(it.ver) : it.ver],
     ['Last calibration', lc ? fmtDMY(lc.date) + (lc.lab ? ' · ' + lc.lab : '') + (lc.cert ? ' · cert. ' + lc.cert : '') : 'none logged'], ['Next due', due ? fmtDMY(due) : 'not set'], ['Remarks', it.remarks]
   ].filter(r => r[1]);
   $('#detKv').innerHTML = rows.map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('');
@@ -1319,6 +1371,7 @@ function loadExcelJS(){
   });
   return xlLoad;
 }
+const SKIP_SHEET = /^(calibration history|history|read ?me|dashboard|summary)$/i;      // sheets this tracker writes besides the list itself
 const XL_NEED = 'The Excel library could not be loaded (no internet?). Use CSV instead, or try again online.';
 const msgImp = (t, bad) => { const m = $('#impMsg'); m.textContent = t; m.className = 'small' + (bad ? ' err' : ''); };
 const msgBak = (t, bad) => { const m = $('#bakMsg'); m.textContent = t; m.className = 'small' + (bad ? ' err' : ''); };
@@ -1333,7 +1386,7 @@ function pickTable(grid){
     if(!best || score > best.score) best = { r, score };
   }
   if(!best) return null;
-  return { headers:grid[best.r].map(cellText), rows:grid.slice(best.r + 1), score:best.score };
+  return { headers:grid[best.r].map(cellText), rows:grid.slice(best.r + 1), score:best.score, firstRow:best.r + 2 };
 }
 async function readTable(file){
   if(file.size > 15 * 1024 * 1024) throw new Error('That file is larger than 15 MB.');
@@ -1343,9 +1396,9 @@ async function readTable(file){
     let X; try{ X = await loadExcelJS(); }catch(e){ throw new Error(XL_NEED); }
     const wb = new X.Workbook();
     try{ await wb.xlsx.load(await file.arrayBuffer()); }catch(e){ throw new Error('That file could not be read as an Excel workbook.'); }
-    let best = null;
+    const parts = [];
     wb.eachSheet(ws => {
-      if(ws.state === 'veryHidden') return;
+      if(ws.state === 'veryHidden' || SKIP_SHEET.test(ws.name.trim())) return;
       const grid = [], ncol = Math.min(ws.columnCount || 0, 40);
       ws.eachRow({ includeEmpty:false }, (row, rn) => {
         if(rn > 5001) return;
@@ -1354,16 +1407,16 @@ async function readTable(file){
       });
       for(let i = 0; i < grid.length; i++) if(!grid[i]) grid[i] = [];
       const t = pickTable(grid);
-      if(t && (!best || t.score > best.t.score)) best = { t, sheet:ws.name };
+      if(t) parts.push({ headers:t.headers, rows:t.rows, sheet:ws.name, firstRow:t.firstRow });
     });
-    if(!best) throw new Error('No sheet has an “Asset no.” column. Name the column Asset no., Instrument no. or ID no.');
-    return Object.assign(best.t, { sheet:best.sheet });
+    if(!parts.length) throw new Error('No sheet has a “MET Number” column. Name the column MET Number, Instrument no. or ID no.');
+    return { parts, sheets:parts.map(x => x.sheet), rowCount:parts.reduce((n, x) => n + x.rows.length, 0) };
   }
   const text = await file.text();
   const grid = csvParse(text).slice(0, 5001);
   const t = pickTable(grid);
-  if(!t) throw new Error('No “Asset no.” column was found. Name the column Asset no., Instrument no. or ID no.');
-  return t;
+  if(!t) throw new Error('No “MET Number” column was found. Name the column MET Number, Instrument no. or ID no.');
+  return { parts:[{ headers:t.headers, rows:t.rows, sheet:'', firstRow:t.firstRow }], sheets:[], rowCount:t.rows.length };
 }
 let pendingPlan = null;
 $('#fImport').addEventListener('change', async e => {
@@ -1379,18 +1432,18 @@ $('#fImport').addEventListener('change', async e => {
 });
 function showPreview(plan, fname, table){
   const c = plan.counts;
-  $('#impSrc').textContent = fname + (table.sheet ? ' · sheet “' + table.sheet + '”' : '') + ' · ' + plural(table.rows.length, 'row');
+  $('#impSrc').textContent = fname + (table.sheets.length ? ' · ' + (table.sheets.length > 1 ? 'sheets ' : 'sheet ') + table.sheets.map(s => '“' + s + '”').join(', ') : '') + ' · ' + plural(table.rowCount, 'row');
   $('#impCounts').innerHTML = `<span><b class="st-add">${c.add}</b> new</span><span><b class="st-update">${c.update}</b> updated</span><span><b class="st-same">${c.same}</b> unchanged</span><span><b class="st-skip">${c.skip}</b> skipped</span>`;
   const colName = k => COLS.find(x => x.key === k).label;
   const notes = [];
-  notes.push(`<p class="small" style="margin:6px 0"><b>Columns recognised:</b> ${Object.keys(plan.map).map(k => esc(colName(k))).join(', ')}.${plan.unmapped.length ? ' <b>Ignored:</b> ' + plan.unmapped.map(esc).join(', ') + '.' : ''}</p>`);
+  notes.push(`<p class="small" style="margin:6px 0"><b>Columns recognised:</b> ${Object.keys(plan.map).map(k => esc(colName(k))).join(', ')}.${plan.unmapped.length ? ' <b>Not imported:</b> ' + plan.unmapped.map(esc).join(', ') + '.' : ''}${plan.calc.length ? ' <b>Worked out by the tracker:</b> ' + plan.calc.map(esc).join(', ') + '.' : ''}</p>`);
   if(c.add && plan.map.interval == null && plan.defIv) notes.push(`<p class="small" style="margin:6px 0">New instruments get the default interval of ${plural(plan.defIv, 'month')} because the file has no interval column. Change it per instrument afterwards.</p>`);
   plan.warnings.forEach(w => notes.push(`<div class="warnbox" style="margin:6px 0">${esc(w)}</div>`));
   $('#impNotes').innerHTML = notes.join('');
   const label = e => e.status === 'add' ? '<span class="st-add">New</span>' : e.status === 'update' ? `<span class="st-update">Update</span> <span class="small muted">${esc(e.changes.join(', '))}</span>` : e.status === 'same' ? '<span class="st-same">No change</span>' : `<span class="st-skip">Skipped</span> <span class="small">${esc(e.reason)}</span>`;
   const shown = plan.entries.slice(0, 200);
-  $('#impTbl').innerHTML = `<table class="hist"><thead><tr><th>Row</th><th>Asset no.</th><th>Action</th><th>Notes</th></tr></thead><tbody>`
-    + shown.map(e => `<tr><td>${e.rowNo}</td><td>${esc(e.no)}</td><td>${label(e)}</td><td class="small">${esc(e.warns.join('; '))}</td></tr>`).join('') + '</tbody></table>'
+  $('#impTbl').innerHTML = `<table class="hist"><thead><tr><th>Row</th><th>MET no.</th><th>Action</th><th>Notes</th></tr></thead><tbody>`
+    + shown.map(e => `<tr><td>${esc(e.where)}</td><td>${esc(e.no)}</td><td>${label(e)}</td><td class="small">${esc(e.warns.join('; '))}</td></tr>`).join('') + '</tbody></table>'
     + (plan.entries.length > shown.length ? `<p class="small muted" style="padding:6px 8px;margin:0">…and ${plan.entries.length - shown.length} more rows, all included.</p>` : '');
   $('#impApply').disabled = !(c.add + c.update);
   $('#impDlg').showModal();
@@ -1408,7 +1461,7 @@ $('#impDlg').addEventListener('close', () => { pendingPlan = null; });
 /* Excel / CSV export */
 const isoToDate = iso => isDay(iso) ? new Date(dayNum(iso) * 86400000) : '';
 const XL_HEAD = 'FF102F57', XL_RED = 'FFF6B4B4', XL_AMB = 'FFFCE3A8', XL_GRN = 'FFCDEBD7', XL_GRY = 'FFE3E8F0';
-function xlSheet(wb, name, head, rows, dateCols, widths){
+function xlSheet(wb, name, head, rows, dateCols, widths){      // used for the calibration history sheet
   const ws = wb.addWorksheet(name, { views:[{ state:'frozen', ySplit:1 }] });
   ws.addRow(head);
   const hr = ws.getRow(1); hr.height = 30;
@@ -1419,35 +1472,71 @@ function xlSheet(wb, name, head, rows, dateCols, widths){
   ws.autoFilter = { from:{ row:1, column:1 }, to:{ row:1 + Math.max(rows.length, 0), column:head.length } };
   return ws;
 }
+/* a sheet laid out like the Calibration Master List: plain Calibri, bold headings, d/m/yyyy dates, first row frozen, "Next Due Date (Auto)" as the same formula */
+function xlMaster(wb, name, head, items, rows, withLists){
+  const ws = wb.addWorksheet(name, { views:[{ state:'frozen', ySplit:1 }] });
+  ws.addRow(head).eachCell(c => { c.font = { name:'Calibri', bold:true, size:11 }; });
+  const num = v => /^(0|[1-9]\d{0,14})$/.test(String(v)) ? Number(v) : v;                 // plain numbers (quantity, numeric serials) stay numbers, as in the master list
+  rows.forEach(r => { const q = r.slice(); q[5] = num(q[5]); q[8] = num(q[8]); ws.addRow(q).eachCell({ includeEmpty:true }, c => { c.font = { name:'Calibri', size:11 }; }); });
+  EXPORT_DATE_COLS.forEach(ci => { ws.getColumn(ci + 1).numFmt = 'd/m/yyyy'; });
+  head.forEach((x, i) => { ws.getColumn(i + 1).width = SHEET_WIDTHS[i]; });
+  items.forEach((it, i) => {
+    const r = i + 2, lc = latestCal(it), res = lc && FREQ_TEXT[it.interval] ? isoToDate(addMonths(lc.date, it.interval)) : '';
+    ws.getCell('O' + r).value = { formula:`IF(S${r}="Monthly",EDATE(M${r},1),IF(S${r}="Quarterly",EDATE(M${r},3),IF(S${r}="Half-Yearly",EDATE(M${r},6),IF(S${r}="Yearly",EDATE(M${r},12),""))))`, result:res };
+    const k = stOf(it).key, fill = k === 'overdue' ? XL_RED : k === 'soon' ? XL_AMB : k === 'ok' ? XL_GRN : null;
+    if(fill) ws.getCell('P' + r).fill = { type:'pattern', pattern:'solid', fgColor:{ argb:fill } };
+  });
+  if(withLists) for(let r = 2; r <= items.length + 51; r++){
+    ws.getCell('L' + r).dataValidation = { type:'list', allowBlank:true, formulae:['"Yes,No"'] };
+    ws.getCell('P' + r).dataValidation = { type:'list', allowBlank:true, formulae:['"Pending,Completed,Overdue"'] };
+    ws.getCell('S' + r).dataValidation = { type:'list', allowBlank:true, formulae:['"Monthly,Quarterly,Half-Yearly,Yearly"'] };
+  }
+  ws.autoFilter = { from:{ row:1, column:1 }, to:{ row:1 + Math.max(rows.length, 1), column:head.length } };
+  return ws;
+}
+function xlDashboard(wb, nMaster, c){
+  const ws = wb.addWorksheet('Dashboard'), end = Math.max(nMaster, 1) + 1, S = "'Calibration Master List'!";
+  ws.addRow(['Calibration Summary']).font = { bold:true, size:14 };
+  ws.addRow([]);
+  const f = (label, formula, result) => { const r = ws.addRow([label]); r.getCell(2).value = { formula, result }; r.getCell(1).font = { bold:true }; };
+  f('Total Instruments', `COUNTA(${S}A2:A${end})`, nMaster);
+  f('Completed', `COUNTIF(${S}P2:P${end},"Completed")`, c.completed);
+  f('Pending', `COUNTIF(${S}P2:P${end},"Pending")`, c.pending);
+  f('Overdue', `COUNTIF(${S}P2:P${end},"Overdue")`, c.overdue);
+  ws.addRow([]); ws.addRow(['Exported on', isoToDate(TODAY)]).getCell(2).numFmt = 'd/m/yyyy';
+  ws.getColumn(1).width = 24; ws.getColumn(2).width = 14;
+}
 async function exportXlsx(){
   let X; try{ X = await loadExcelJS(); }catch(e){ return toast(XL_NEED); }
   const items = sortItems(S.items, 'no', TODAY, lead()), wb = new X.Workbook();
-  wb.creator = 'YETI QC · Calibration tracker'; wb.created = new Date();
-  const ws = xlSheet(wb, 'Instruments', EXPORT_HEAD, registerRows(items, TODAY, lead(), isoToDate), EXPORT_DATE_COLS, [16, 32, 14, 14, 16, 18, 16, 12, 16, 16, 14, 14, 14, 9, 20, 16, 12, 20, 16, 14, 30]);
-  items.forEach((it, i) => { const k = stOf(it).key, c = ws.getRow(i + 2).getCell(15); const fill = k === 'overdue' ? XL_RED : k === 'soon' ? XL_AMB : k === 'ok' ? XL_GRN : XL_GRY; c.fill = { type:'pattern', pattern:'solid', fgColor:{ argb:fill } }; });
+  wb.creator = 'IQC Tools · Calibration tracker'; wb.created = new Date();
+  const master = items.filter(i => i.calReq !== false), other = items.filter(i => i.calReq === false);
+  xlMaster(wb, 'Calibration Master List', MASTER_HEAD, master, registerRows(master, TODAY, lead(), isoToDate), true);
+  xlDashboard(wb, master.length, { completed:master.filter(i => CAL_TEXT[stOf(i).key] === 'Completed').length, pending:master.filter(i => CAL_TEXT[stOf(i).key] === 'Pending').length, overdue:master.filter(i => stOf(i).key === 'overdue').length });
+  xlMaster(wb, 'Other', OTHER_HEAD, other, registerRows(other, TODAY, lead(), isoToDate), false);
   xlSheet(wb, 'Calibration history', HISTORY_HEAD, historyRows(items, isoToDate), HISTORY_DATE_COLS, [16, 32, 14, 12, 24, 18, 14, 40]);
-  const rd = wb.addWorksheet('Read me');
-  [['Calibration register exported from the YETI QC Calibration tracker'], ['Export date', fmtDMY(TODAY)], ['Reminder window (days)', lead()], ['Status', 'Calculated on the export date. A calibration is valid through its due date and overdue from the next day.']].forEach(r => rd.addRow(r));
-  rd.getColumn(1).width = 34; rd.getColumn(2).width = 90; rd.getRow(1).font = { bold:true };
   downloadBlob(new Blob([await wb.xlsx.writeBuffer()], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `calibration-register_${fileStamp()}.xlsx`);
   toast('Excel file downloaded');
 }
 $('#btnXlsx').addEventListener('click', () => { exportXlsx().catch(() => toast('The Excel file could not be created.')); });
 $('#btnCsv').addEventListener('click', () => {
   const items = sortItems(S.items, 'no', TODAY, lead());
-  downloadBlob(new Blob([csvStringify([EXPORT_HEAD].concat(registerRows(items, TODAY, lead())))], { type:'text/csv;charset=utf-8' }), `calibration-register_${fileStamp()}.csv`);
+  downloadBlob(new Blob([csvStringify([MASTER_HEAD].concat(registerRows(items, TODAY, lead())))], { type:'text/csv;charset=utf-8' }), `calibration-register_${fileStamp()}.csv`);
   toast('CSV downloaded');
 });
 $('#btnTemplate').addEventListener('click', async () => {
-  const head = ['Asset no.', 'Description', 'Make', 'Model', 'Serial no.', 'Category', 'Range', 'Least count', 'Location', 'Custodian', 'Calibration interval (months)', 'Last calibration', 'Next due', 'Calibration lab', 'Certificate no.', 'Instrument state', 'Needs calibration', 'Remarks'];
-  const ex = [['EXAMPLE-001', 'Digital vernier caliper 0–150 mm', 'Mitutoyo', 'CD-6', 'SN12345', 'Vernier caliper', '0–150 mm', '0.01 mm', 'Quality lab', 'A. Kumar', 12, '05-03-2026', '', 'Example NABL lab', 'CERT/001', 'In use', 'Yes', 'Delete this example row'],
-    ['EXAMPLE-002', 'Torque wrench 5–25 Nm', 'Norbar', 'TTi 25', '', 'Torque wrench', '5–25 Nm', '', 'Assembly', '', 6, '', '30-06-2027', '', '', 'In use', 'Yes', '']];
+  const ex = [
+    cleanItem({ no:'EXAMPLE-001', name:'Digital vernier caliper 0–150 mm', cat:'Mechanical', assetId:'FA00000', serial:'SN12345', make:'Mitutoyo', model:'CD-6', qty:'1', owner:'Department/Name', loc:'Hanger', interval:12, trace:'NABL', how:'External', appr:'Approved', remarks:'Delete this example row',
+      cals:[{ id:'x1', date:'2026-03-05', next:'2027-03-04', lab:'Example NABL lab', cert:'CERT/001', result:'pass' }] }),
+    cleanItem({ no:'EXAMPLE-002', name:'Torque wrench 5–25 Nm', cat:'Mechanical', serial:'', make:'Norbar', model:'TTi 25', qty:'1', owner:'Department/Name', loc:'Hanger', interval:6, cals:[{ id:'x2', date:'2026-06-30', next:'2026-12-29', lab:'', cert:'', result:'pass' }] })
+  ], oth = [cleanItem({ no:'OTH-001', name:'Measuring tape 0–5 m', cat:'Mechanical', assetId:'AA00000', serial:'NA', make:'Stanley', model:'', qty:'1', owner:'Department/Name', loc:'Hanger', calReq:false })];
   try{
-    const X = await loadExcelJS(), wb = new X.Workbook(), ws = xlSheet(wb, 'Instruments', head, ex, [], head.map((h, i) => i === 1 ? 32 : 16));
-    ex.forEach((r, i) => { [11, 12].forEach(ci => { const c = ws.getRow(i + 2).getCell(ci + 1); const p = typeof r[ci] === 'string' ? parseDateText(r[ci]) : null; if(p){ c.value = isoToDate(p.iso); c.numFmt = 'dd-mm-yyyy'; } }); });
+    const X = await loadExcelJS(), wb = new X.Workbook();
+    xlMaster(wb, 'Calibration Master List', MASTER_HEAD, ex, registerRows(ex, TODAY, lead(), isoToDate), true);
+    xlMaster(wb, 'Other', OTHER_HEAD, oth, registerRows(oth, TODAY, lead(), isoToDate), false);
     downloadBlob(new Blob([await wb.xlsx.writeBuffer()], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'calibration-register-template.xlsx');
   }catch(e){
-    downloadBlob(new Blob([csvStringify([head].concat(ex))], { type:'text/csv;charset=utf-8' }), 'calibration-register-template.csv');
+    downloadBlob(new Blob([csvStringify([MASTER_HEAD].concat(registerRows(ex.concat(oth), TODAY, lead())))], { type:'text/csv;charset=utf-8' }), 'calibration-register-template.csv');
   }
 });
 
