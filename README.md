@@ -13,6 +13,9 @@ Incoming quality control: dimensional inspection reports, built in the browser.
 Uploaded files are processed in the browser and are not sent to a server.
 Drafts are kept in the browser; use **Save record** to keep a copy.
 
+## Calibration tracker
+`calibration-tracker.html` keeps a register of measuring instruments, flags calibrations that are overdue or due within 30 days, and exports reminders (.ics), Excel, CSV and a JSON backup. It opens from the **Calibration tracker** button in the top bar. The register is stored in the browser only; use Import / Export, Backup to keep a copy.
+
 ## Install as an app
 Open the live site in Chrome or Edge and click **Install app**. On iPhone or iPad, use Safari: Share, then Add to Home Screen.
 
