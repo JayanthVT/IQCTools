@@ -13,6 +13,9 @@ Incoming quality control: dimensional inspection reports, built in the browser.
 Uploaded files are processed in the browser and are not sent to a server.
 Drafts are kept in the browser; use **Save record** to keep a copy.
 
+## Visual inspection
+`visual-inspection.html` produces the Incoming Visual Inspection (IGI) report: it reads the supplier's PO and invoice PDFs to fill the header and item rows, has the 9-point checklist, observations, photos and sign-off, and exports PDF and Excel. It opens from the **Visual inspection** button in the top bar. The draft is kept in the browser.
+
 ## Calibration tracker
 `calibration-tracker.html` keeps a register of measuring instruments, flags calibrations that are overdue or due within 30 days, and exports reminders (.ics), Excel, CSV and a JSON backup. It opens from the **Calibration tracker** button in the top bar. Its Excel import and export use the columns of the Calibration Master List (Calibration Master List and Other sheets). The register is stored in the browser only; use Import / Export, Backup to keep a copy.
 
