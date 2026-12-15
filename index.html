@@ -147,6 +147,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--navy-2)}
 .callout-x{position:absolute;top:6px;right:8px;width:26px;height:26px;border:0;border-radius:6px;background:none;color:inherit;font-size:18px;line-height:1;cursor:pointer}
 .callout-x:hover{background:rgba(16,47,87,.12)}
 .ocr-box{margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ocr-box[hidden]{display:none}
 .ocr-prog{display:flex;gap:10px;align-items:center;flex-wrap:wrap;width:100%}
 .ocr-prog .bar{flex:1 1 160px;height:8px;border-radius:99px;background:rgba(0,0,0,.12);overflow:hidden}
 .ocr-prog .bar i{display:block;height:100%;background:var(--navy);transition:width .3s}
@@ -308,7 +309,7 @@ dialog textarea{min-height:170px;font-family:ui-monospace,Consolas,monospace;fon
 @page{@bottom-right{content:counter(page) "/" counter(pages);font:700 10pt Arial,sans-serif}}
 @media print{
   body{background:#fff}
-  .noprint{display:none!important}
+  .noprint,#toast{display:none!important}
   .wrap{padding:0;max-width:none;display:block}
   .panel{border:0;padding:0;background:none;border-radius:0}
   #previewScroll{overflow:visible;max-height:none;padding:0;background:none;border:0;border-radius:0}
@@ -345,7 +346,7 @@ dialog textarea{min-height:170px;font-family:ui-monospace,Consolas,monospace;fon
   <section class="panel step-panel noprint" id="p1">
     <h2 class="ph-h"><button type="button" class="ph-btn" id="h1" data-step="1" aria-expanded="true" aria-controls="b1"><span class="step">1</span><span class="ph-t"><span class="ph-title">Source documents</span><span class="ph-sum" data-sum="1"></span></span><span class="chev" aria-hidden="true"></span></button></h2>
     <div class="pb" id="b1">
-    <p class="ph-desc">Add the purchase order, invoice and drawing. Text-based PDFs are read in this browser and fill the report; you can correct anything afterwards. Files are not uploaded anywhere.</p>
+    <p class="ph-desc">Add the purchase order, invoice and drawing. Text-based PDFs are read in this browser and fill the report; you can correct anything afterwards. For a scanned or photographed PO or invoice, use “Read with OCR” on its card; OCR is less exact, so check everything it fills. Files are not uploaded anywhere.</p>
     <div class="drops" id="drops"></div>
     <ul class="checks" id="checks" aria-live="polite"></ul>
     <div class="next"><button class="btn" type="button" data-next="2">Next: Report header →</button></div>
@@ -726,18 +727,57 @@ function labelValue(text, labelSrc, accept){
   return null;
 }
 const RULES = [
-  { key:'poNo',      srcs:['po','inv'],  pat:'poNo',      label:'P\\.?\\s?O\\.?\\s*(?:No\\.?|Number|#)', accept: v => /\d/.test(v) },
-  { key:'supplier',  srcs:['po','inv'],                   label:'(?:Supplier|Vendor)(?:\\s*Name)?|Sold\\s*By|Seller', accept: v => v.length > 2 && !/^(name|address|code)$/i.test(v) },
-  { key:'invoiceNo', srcs:['inv'],                        label:'Invoice\\s*(?:No\\.?|Number|#)', accept: v => /\d/.test(v) },
+  { key:'poNo',      srcs:['po','inv'],  pat:'poNo',      label:'P\\.?\\s?O\\.?\\s*(?:No\\.?|Number|#)|Purchase\\s*Order\\s*(?:No\\.?|Number|#)|Order\\s*No\\.?(?=\\s{2,}\\S)', accept: v => /\d/.test(v) && !/^\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}$/.test(v), below:true },
+  { key:'supplier',  srcs:['po','inv'],                   label:'(?:Supplier|Vendor)(?:\\s*Name)?|Sold\\s*By|Seller', accept: v => v.length > 2 && /[A-Za-z]{3}/.test(v) && !/^(?:billing|shipping|bill\s*to|ship\s*to|address|invoice|order|date|gst|pan|state|place|phone|e-?mail|name|code|details?)\b/i.test(v) && !/gstin|ideaforge/i.test(v), below:true, bol:true },
+  { key:'invoiceNo', srcs:['inv'],                        label:'Invoice\\s*(?:No\\.?|Number|#)', accept: v => /\d/.test(v), below:true },
   { key:'partName',  srcs:['dwg','po'],  pat:'partName',  label:'Part\\s*Name|Description|Title', accept: v => v.length > 2 && !/^(qty|date|rev|scale|sheet)\b/i.test(v), lowLabel:true },
   { key:'drawingNo', srcs:['dwg','po'],  pat:'drawingNo' },
   { key:'rev',       srcs:['dwg'],                        label:'Rev\\.?\\s*/\\s*Issue\\.?|REV(?:ISION)?\\.?|ISSUE', accept: v => /^(?:[A-Z]|\d{1,2})$/i.test(v), lowLabel:true },
   { key:'material',  srcs:['dwg','po'],  pat:'material',  label:'Material', accept: v => v.length > 1, norm: v => v.replace(/[\s-]+/g,'_').toUpperCase() }
 ];
 const SRC_NAME = { po:'PO', inv:'Invoice', dwg:'Drawing' };
+/* a label that stands alone on its line ("Sold By", "Supplier No.", "Invoice No.") has its value in the first cell of the line below.
+   The label must be the whole cell: a sentence that merely starts with the word ("supplier's vendors of ...") is not a label. */
+function labelBelow(text, labelSrc, accept){
+  const lines = String(text || '').split('\n'), re = new RegExp('^\\s*(?:' + labelSrc + ')(?:\\s*(?:No\\.?|Name|Code|ID))?\\s*[:.\\-]*(?:\\s{2,}\\S.*)?$', 'i');
+  for(let i = 0; i < lines.length - 1; i++){
+    if(!re.test(lines[i])) continue;
+    for(let j = i + 1; j <= i + 2 && j < lines.length; j++){
+      const seg = lines[j].split(/\s{2,}/)[0].trim().replace(/^[:.\-#\s]+/, '').replace(/[,;:]+$/, '');
+      if(seg && (!accept || accept(seg))) return seg;
+    }
+  }
+  return null;
+}
+/* label and value by position on the page (the label's own cell, the cell to its right, or the cell under it) */
+function tokLabelValue(pages, labelSrc, accept){
+  const re = new RegExp('^\\s*(?:' + labelSrc + ")(?![A-Za-z'’])\\s*([:.\\-#]*)\\s*(.*)$", 'i');
+  for(const pg of pages){
+    const T = (pg.mtoks || []).filter(t => Math.abs(t.th) < 0.05);
+    for(const t of T){
+      const m = re.exec(t.s); if(!m) continue;
+      const cand = [];
+      if(m[2].trim() && m[1]) cand.push(m[2].trim());
+      T.filter(u => u !== t && Math.abs(u.y - t.y) < 0.5 * Math.max(u.h, t.h) && u.x >= t.x + t.w - 1).sort((a, b) => a.x - b.x).slice(0, 2).forEach(u => { if(!/:\s*$/.test(u.s)) cand.push(u.s.trim()); });
+      T.filter(u => u.y > t.y + 0.5 * t.h && u.y - t.y < 3 * Math.max(t.h, u.h) && u.x < t.x + t.w + 20 && u.x + u.w > t.x - 20).sort((a, b) => a.y - b.y || a.x - b.x).slice(0, 1).forEach(u => cand.push(u.s.trim()));
+      for(let v of cand){
+        v = v.replace(/\s+/g, ' ').trim().replace(/^[:.\-#\s]+/, '').replace(/[,;:]+$/, '').replace(/(?<!\b(?:ltd|pvt|co|corp|inc))\.+$/i, '');
+        if(v && (!accept || accept(v))) return v;
+      }
+    }
+  }
+  return null;
+}
+/* the same line: the label opens the line and is followed by a colon, a dash or a wide gap */
+function labelSameLine(text, labelSrc, accept){
+  const re = new RegExp('(?:^|\\n)[ \\t]*(?:' + labelSrc + ')[ \\t]*(?:[:\\-][ \\t]*|[ \\t]{2,})([^\\n]*?)(?=[ \\t]{2,}|\\n|$)', 'ig');
+  let m;
+  while((m = re.exec(text))){ const v = m[1].trim().replace(/[.,;:]+$/, ''); if(v && (!accept || accept(v))) return v; }
+  return null;
+}
 function extractFields(docs){
   const out = {};
-  const put = (k, v, src, conf) => { if(v != null && String(v).trim() !== '' && !out[k]) out[k] = {v:String(v).trim(), src:SRC_NAME[src], conf}; };
+  const put = (k, v, src, conf) => { if(v != null && String(v).trim() !== '' && !out[k]) out[k] = {v:String(v).trim(), src:SRC_NAME[src] + (src !== 'dwg' && docs[src] && docs[src].ocr ? ' (OCR)' : ''), conf}; };
   const tb = docs.dwg && docs.dwg.tb, tbc = docs.dwg && docs.dwg.ocr ? 'low' : 'high';
   if(tb){ put('partName', tb.title, 'dwg', tbc); put('drawingNo', tb.drgNo, 'dwg', tbc); put('material', tb.material, 'dwg', tbc); put('rev', tb.rev, 'dwg', tbc); }
   for(const r of RULES){
@@ -747,12 +787,15 @@ function extractFields(docs){
       if(r.pat){
         for(const re of CFG.patterns[r.pat]){
           const m = d.text.match(re);
-          if(m){ put(r.key, r.norm ? r.norm(m[0]) : m[0], sk, sk === 'dwg' && d.ocr ? 'low' : 'high'); break; }
+          if(m){ put(r.key, r.norm ? r.norm(m[0]) : m[0], sk, d.ocr ? 'low' : 'high'); break; }
         }
       }
       if(!out[r.key] && r.label){
-        const v = labelValue(d.text, r.label, r.accept);
-        put(r.key, v && r.norm ? r.norm(v) : v, sk, r.lowLabel ? 'low' : 'med');
+        let v = null;
+        if(r.bol){ v = (d.pages && tokLabelValue(d.pages, r.label, r.accept)) || labelSameLine(d.text, r.label, r.accept); }       // supplier: read by position, and only a label that stands as its own cell, so "...the supplier Tax Invoice." is never read as one
+        else { v = labelValue(d.text, r.label, r.accept); if(!v && r.below) v = labelBelow(d.text, r.label, r.accept); }
+        if(v && d.ocr && r.key === 'poNo') v = v.replace(/\bP0O(?=\d)/g, 'PO');        // a scan often reads the O of "PO" as a zero
+        put(r.key, v && r.norm ? r.norm(v) : v, sk, r.lowLabel || d.ocr ? 'low' : 'med');
       }
     }
   }
@@ -782,7 +825,8 @@ function crossChecks(docs, hdr, qtyHint){
   const L = [], S = squash;
   const noText = k => docs[k] && !docs[k].text;
   if(docs.dwg && docs.dwg.ocr) L.push({lvl:'warn', msg:'The drawing was read by OCR. Check every value, tolerance and title-block field against it.'});
-  for(const k of ['po','inv','dwg']) if(noText(k)) L.push({lvl:'warn', msg:`${SRC_NAME[k]} has no readable text layer (scanned or image). Enter its values by hand.`});
+  for(const k of ['po','inv','dwg']) if(noText(k)) L.push({lvl:'warn', msg:`${SRC_NAME[k]} has no readable text layer (scanned or image). ` + (k === 'dwg' ? 'Use OCR in step 3, or enter its values by hand.' : 'Use “Read with OCR” on its card, or enter its values by hand.')});
+  for(const k of ['po','inv']) if(docs[k] && docs[k].ocr && docs[k].text) L.push({lvl:'warn', msg:`${SRC_NAME[k]} was read by OCR. Check every value against the paper copy.`});
   if(docs.po && docs.inv && docs.po.text && docs.inv.text && hdr.poNo){
     L.push(S(docs.inv.text).includes(S(hdr.poNo))
       ? {lvl:'ok',   msg:`Invoice cites ${hdr.poNo}.`}
@@ -1060,8 +1104,8 @@ const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const KEY = 'yeti-qc-ir-draft-v1';
 
 const DOCS = [
-  { k:'po',  t:'Purchase order', s:'Supplier, PO number, quantity',          acc:'.pdf,application/pdf' },
-  { k:'inv', t:'Invoice',        s:'Invoice number, quantity, supplier',     acc:'.pdf,application/pdf' },
+  { k:'po',  t:'Purchase order', s:'Supplier, PO number, quantity',          acc:'.pdf,application/pdf,image/*' },
+  { k:'inv', t:'Invoice',        s:'Invoice number, quantity, supplier',     acc:'.pdf,application/pdf,image/*' },
   { k:'dwg', t:'Drawing',        s:'Dimensions, tolerances, title block',    acc:'.pdf,application/pdf,image/*' }
 ];
 const FIELDS = [
@@ -1184,7 +1228,8 @@ function buildDrops(){
       <input class="sr" type="file" accept="${d.acc}">
       <span class="drop-t">${d.t}</span>
       <span class="drop-s">${d.s}</span>
-      <span class="drop-st" data-st>Choose or drop a ${d.k === 'dwg' ? 'PDF or image' : 'PDF'}</span>
+      <span class="drop-st" data-st>Choose or drop a PDF or image</span>
+      ${d.k === 'dwg' ? '' : '<span class="ocr-box" data-ocr-box hidden></span>'}
       <button type="button" class="link" data-clear hidden>Remove</button>
     </label>`).join('');
   $$('.drop').forEach(el => {
@@ -1218,10 +1263,10 @@ const loadSeq = {};
 async function handleFile(k, file){
   const isPdf = /pdf$/i.test(file.type) || /\.pdf$/i.test(file.name);
   const isImg = /^image\//.test(file.type);
-  if(!isPdf && !(isImg && k === 'dwg')){ setStatus(k, 'err', 'Unsupported file. ' + (k === 'dwg' ? 'Use a PDF or an image.' : 'Use a PDF.')); return; }
+  if(!isPdf && !isImg){ setStatus(k, 'err', 'Unsupported file. Use a PDF, or a JPG / PNG image of the page.'); return; }
   const my = loadSeq[k] = (loadSeq[k] || 0) + 1;       // a slower, older read must not overwrite a newer choice
-  if(k === 'dwg') abortOcr();
-  docs[k] = null;
+  if(k === 'dwg') abortOcr(); else dOcrAbort(k);
+  docs[k] = null; if(k !== 'dwg') dOcrPaint(k);
   setStatus(k, '', `Reading ${file.name}…`);
   try{
     if(isPdf){
@@ -1229,14 +1274,20 @@ async function handleFile(k, file){
       const d = await readPdf(file);
       if(my !== loadSeq[k]) return;
       docs[k] = Object.assign({ name:file.name, kind:'pdf' }, d);
-      if(!d.text) setStatus(k, 'warn', k === 'dwg' ? `${file.name}: no readable text. Use OCR in step 3, or enter values by hand.` : `${file.name}: no readable text (scanned?). Enter values by hand.`);
+      if(!d.text) setStatus(k, 'warn', k === 'dwg' ? `${file.name}: no readable text. Use OCR in step 3, or enter values by hand.` : `${file.name}: no readable text (a scan?). Use “Read with OCR”, or enter the values by hand.`);
       else setStatus(k, 'ok', `${file.name}: read ${d.pages.length} page${d.pages.length > 1 ? 's' : ''}.`);
     } else {
       const img = new Image(); img.src = URL.createObjectURL(file);
       await img.decode();
       if(my !== loadSeq[k]) return;
-      docs[k] = { name:file.name, kind:'img', img, text:'', pages:null, pseudo:{ num:1, w:img.naturalWidth, h:img.naturalHeight, mtoks:[] } };
-      setStatus(k, 'warn', `${file.name}: image added. Use OCR in step 3 to suggest dimensions, or add rows by hand.`);
+      if(k === 'dwg'){
+        docs[k] = { name:file.name, kind:'img', img, text:'', pages:null, pseudo:{ num:1, w:img.naturalWidth, h:img.naturalHeight, mtoks:[] } };
+        setStatus(k, 'warn', `${file.name}: image added. Use OCR in step 3 to suggest dimensions, or add rows by hand.`);
+      } else {
+        const w = 595.28;                                   // page units like an A4 PDF
+        docs[k] = { name:file.name, kind:'img', img, pdf:null, text:'', pages:[{ num:1, w, h:w * img.naturalHeight / img.naturalWidth, mtoks:[] }] };
+        setStatus(k, 'warn', `${file.name}: image added. Use “Read with OCR”, or enter the values by hand.`);
+      }
     }
   }catch(err){
     if(my !== loadSeq[k]) return;
@@ -1246,10 +1297,10 @@ async function handleFile(k, file){
   afterDocs(k);
 }
 function clearDoc(k){
-  loadSeq[k] = (loadSeq[k] || 0) + 1; if(k === 'dwg') abortOcr();
-  docs[k] = null;
+  loadSeq[k] = (loadSeq[k] || 0) + 1; if(k === 'dwg') abortOcr(); else dOcrAbort(k);
+  docs[k] = null; if(k !== 'dwg') dOcrPaint(k);
   const el = $(`.drop[data-doc="${k}"]`); $('input', el).value = '';
-  setStatus(k, '', `Choose or drop a ${k === 'dwg' ? 'PDF or image' : 'PDF'}`);
+  setStatus(k, '', 'Choose or drop a PDF or image');
   afterDocs(k);
 }
 function applyFound(){
@@ -1268,6 +1319,7 @@ function applyFound(){
   }
 }
 function afterDocs(k){
+  if(k !== 'dwg') dOcrPaint(k);
   if(k === 'dwg'){
     const d = docs.dwg;
     if(d && d.pages){
@@ -2404,6 +2456,164 @@ $('#btnXlsx').onclick = async () => {
 };
 
 /* =====================================================================
+   OCR for a scanned PO or invoice (a PDF without a text layer, or a photo / image of one)
+   Runs in this browser with Tesseract.js, loaded on demand (about 8 MB the first time).
+   The reading is a suggestion: every value it fills is marked "check".
+   ===================================================================== */
+const DOCOCR_JS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const DOCOCR_LANG = 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int';
+const DOCOCR_PAGES = 4;                                        // a PO or invoice rarely runs longer; later pages are left alone
+const dOcr = {};                                               // per document key: { busy, pct, msg, err, run, worker }
+let dOcrLibP = null;
+const dOcrSt = k => dOcr[k] || (dOcr[k] = { busy:false, pct:0, msg:'', err:'', run:0, worker:null });
+function dOcrLib(){
+  if(window.Tesseract) return Promise.resolve(window.Tesseract);
+  if(dOcrLibP) return dOcrLibP;
+  dOcrLibP = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = DOCOCR_JS;
+    s.onload = () => window.Tesseract ? res(window.Tesseract) : (dOcrLibP = null, rej(new Error('lib')));
+    s.onerror = () => { dOcrLibP = null; rej(new Error('offline')); };
+    document.head.appendChild(s);
+  });
+  return dOcrLibP;
+}
+/* stop a running read (Cancel, or the file was replaced or removed). Bumping run makes the old read stale: it can no longer touch the page. */
+function dOcrAbort(k, msg){
+  const s = dOcrSt(k); s.run++;
+  if(s.worker){ try{ s.worker.terminate(); }catch(e){} s.worker = null; }
+  if(s.busy || msg !== undefined){ s.busy = false; s.err = msg || ''; dOcrPaint(k); }
+}
+function dOcrPaint(k){
+  const el = $(`.drop[data-doc="${k}"] [data-ocr-box]`); if(!el) return;
+  const d = docs[k], s = dOcrSt(k);
+  if(!d){ el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  if(s.busy){ el.innerHTML = `<span class="ocr-prog"><span class="bar"><i style="width:${Math.round(s.pct * 100)}%"></i></span><span>${esc(s.msg)}</span><button class="btn sec sm" type="button" data-ocr-cancel>Cancel</button></span>`; return; }
+  const again = d.ocr || d.text;
+  el.innerHTML = `<button class="btn ${again ? 'sec ' : ''}sm" type="button" data-ocr>${d.ocr ? 'Read again with OCR' : again ? 'Read with OCR instead' : 'Read with OCR'}</button>
+    <span class="small muted mut">${again ? 'For a poor scan whose text layer is wrong.' : 'For scans and photos. The first run downloads about 8 MB.'}</span>${s.err ? `<span class="ocr-err">${esc(s.err)}</span>` : ''}`;
+}
+async function dOcrCanvas(d, n){                              // white page raster for the reader, about 200 dpi
+  const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+  if(d.pdf){
+    const page = await d.pdf.getPage(n), base = page.getViewport({ scale:1 });
+    const sc = Math.min(4, Math.max(1.5, 2400 / Math.max(base.width, base.height))), vp = page.getViewport({ scale:sc });
+    cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+    await page.render({ canvasContext:ctx, viewport:vp }).promise;
+  } else {
+    const im = d.img, sc = Math.min(2, Math.max(0.5, 2400 / Math.max(im.naturalWidth, im.naturalHeight)));
+    cv.width = Math.round(im.naturalWidth * sc); cv.height = Math.round(im.naturalHeight * sc);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(im, 0, 0, cv.width, cv.height);
+  }
+  return cv;
+}
+/* Table grid lines make the reader glue a whole row into one block, so long thin dark lines are painted white first.
+   A line is a dark run that is long and thin; a thick run (a big letter, a filled bar) is left alone. */
+function dOcrErase(cv){
+  const W = cv.width, H = cv.height, ctx = cv.getContext('2d'), im = ctx.getImageData(0, 0, W, H), px = im.data;
+  const dark = new Uint8Array(W * H), kill = new Uint8Array(W * H);
+  for(let i = 0, j = 0; i < px.length; i += 4, j++) dark[j] = ((px[i] * 77 + px[i + 1] * 151 + px[i + 2] * 28) >> 8) < 150 ? 1 : 0;
+  const minLen = Math.max(40, Math.round(Math.max(W, H) * 0.028)), maxThick = Math.max(7, Math.round(Math.max(W, H) * 0.004));
+  const thickAt = (x, y, dx, dy) => { let t = 1, a = 1; while(a < maxThick + 2){ const xx = x + dx * a, yy = y + dy * a; if(xx < 0 || yy < 0 || xx >= W || yy >= H || !dark[yy * W + xx]) break; t++; a++; } a = 1; while(a < maxThick + 2){ const xx = x - dx * a, yy = y - dy * a; if(xx < 0 || yy < 0 || xx >= W || yy >= H || !dark[yy * W + xx]) break; t++; a++; } return t; };
+  for(let y = 0; y < H; y++){                                  // horizontal lines
+    let x = 0;
+    while(x < W){
+      if(!dark[y * W + x]){ x++; continue; }
+      let e = x; while(e < W && dark[y * W + e]) e++;
+      if(e - x >= minLen && thickAt((x + e) >> 1, y, 0, 1) <= maxThick) for(let k = x; k < e; k++){ kill[y * W + k] = 1; if(y > 0) kill[(y - 1) * W + k] = 1; if(y < H - 1) kill[(y + 1) * W + k] = 1; }
+      x = e;
+    }
+  }
+  for(let x = 0; x < W; x++){                                  // vertical lines
+    let y = 0;
+    while(y < H){
+      if(!dark[y * W + x]){ y++; continue; }
+      let e = y; while(e < H && dark[e * W + x]) e++;
+      if(e - y >= minLen && thickAt(x, (y + e) >> 1, 1, 0) <= maxThick) for(let k = y; k < e; k++){ kill[k * W + x] = 1; if(x > 0) kill[k * W + x - 1] = 1; if(x < W - 1) kill[k * W + x + 1] = 1; }
+      y = e;
+    }
+  }
+  for(let j = 0, i = 0; j < kill.length; j++, i += 4) if(kill[j]){ px[i] = px[i + 1] = px[i + 2] = 255; }
+  ctx.putImageData(im, 0, 0);
+}
+function dOcrWords(data){
+  const out = [];
+  const take = w => { if(w && w.bbox && typeof w.text === 'string') out.push({ text:w.text.trim(), conf:+w.confidence || 0, x0:w.bbox.x0, y0:w.bbox.y0, x1:w.bbox.x1, y1:w.bbox.y1 }); };
+  if(Array.isArray(data.words) && data.words.length) data.words.forEach(take);
+  else for(const b of (data.blocks || [])) for(const p of (b.paragraphs || [])) for(const l of (p.lines || [])) for(const w of (l.words || [])) take(w);
+  return out;
+}
+/* OCR words -> text tokens in page units, the same shape as tokens made from a PDF text layer */
+function dOcrTokens(words, W, pw){
+  const f = pw / W, out = [];
+  for(const w of words){
+    const t = w.text.replace(/^[|\[\]{}()_~]+(?=[A-Za-z0-9])/, '').replace(/(?<=[A-Za-z0-9.%])[|\[\]{}_~]+$/, '');   // grid-line debris stuck to a word
+    if(!t || !/[A-Za-z0-9]/.test(t) || w.conf < 35) continue;
+    if(t.length === 1 && w.conf < 55 && !/\d/.test(t)) continue;
+    const h = (w.y1 - w.y0) * 1.25 * f;
+    out.push({ id:out.length, s:t, x:w.x0 * f, y:w.y1 * f, w:(w.x1 - w.x0) * f, h, th:0, conf:w.conf });
+  }
+  return out;
+}
+async function dOcrRun(k){
+  const d = docs[k], s = dOcrSt(k); if(!d || s.busy) return;
+  const run = ++s.run, stale = () => run !== s.run || docs[k] !== d;
+  Object.assign(s, { busy:true, err:'', msg:'Loading the text reader…', pct:0 }); dOcrPaint(k);
+  let wk = null;
+  try{
+    const T = await dOcrLib();
+    if(stale()) throw new Error('cancelled');
+    const nPages = Math.min(d.pdf ? d.pdf.numPages : 1, DOCOCR_PAGES), results = [];
+    let cur = 0;
+    wk = await T.createWorker('eng', 1, { langPath:DOCOCR_LANG, logger:m => {
+      if(stale() || !s.busy) return;
+      if(m.status === 'recognizing text'){ s.pct = Math.min(0.99, (cur + m.progress) / nPages); s.msg = `Reading page ${cur + 1} of ${nPages}…`; }
+      else if(/load|init/i.test(m.status)) s.msg = 'Loading the text reader…';
+      dOcrPaint(k);
+    } });
+    if(stale()){ try{ wk.terminate(); }catch(e){} throw new Error('cancelled'); }
+    s.worker = wk;
+    await wk.setParameters({ tessedit_pageseg_mode:'4', preserve_interword_spaces:'1' });
+    for(let p = 1; p <= nPages; p++){
+      cur = p - 1;
+      const cv = await dOcrCanvas(d, p); dOcrErase(cv);
+      if(stale()) throw new Error('cancelled');
+      const { data } = await wk.recognize(cv, {}, { blocks:true });
+      if(stale()) throw new Error('cancelled');
+      const pw = d.pages && d.pages[p - 1] ? d.pages[p - 1].w : cv.width, ph = d.pages && d.pages[p - 1] ? d.pages[p - 1].h : cv.height;
+      results.push({ num:p, w:pw, h:ph, raw:dOcrTokens(dOcrWords(data), cv.width, pw) });
+      cv.width = 0;
+    }
+    if(stale()) throw new Error('cancelled');
+    const pages = d.pages ? d.pages.slice() : [];
+    results.forEach((r, i) => { pages[i] = { num:r.num, w:r.w, h:r.h, mtoks:mergeTokens(r.raw), ocr:true }; });
+    d.pages = pages; d.ocr = true;
+    const text = pages.map(pg => lineText(pg.mtoks || [])).join('\n');
+    d.text = text.replace(/\s/g, '').length > 20 ? text : '';
+    try{ wk.terminate(); }catch(e){} s.worker = null; s.busy = false; s.err = '';
+    setStatus(k, d.text ? 'warn' : 'err', d.text ? `${d.name}: read by OCR. Check every value against the paper.` : `${d.name}: OCR found no text. Enter the values by hand.`);
+    dOcrPaint(k);
+    afterDocs(k);
+  }catch(err){
+    if(wk && !s.worker){ try{ wk.terminate(); }catch(e){} }
+    if(stale()) return;                                        // aborted: dOcrAbort already reset the state
+    console.error(err);
+    if(s.worker){ try{ s.worker.terminate(); }catch(e){} s.worker = null; }
+    s.busy = false;
+    s.err = err && err.message === 'offline' ? 'The OCR library could not be loaded. Check the connection and try again.' : 'OCR failed on this file. Enter the values by hand.';
+    dOcrPaint(k);
+  }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-ocr], [data-ocr-cancel]'); if(!b) return;
+  const el = b.closest('.drop'); if(!el) return;
+  e.preventDefault(); e.stopPropagation();
+  const k = el.dataset.doc;
+  if(b.hasAttribute('data-ocr-cancel')) dOcrAbort(k, 'OCR cancelled.'); else dOcrRun(k);
+});
+
+/* =====================================================================
    OCR for drawings that have no text layer (scans, images, "print to PDF" drawings with outlined text)
    Runs in the browser with Tesseract (loaded on demand). Results are suggestions only.
    ===================================================================== */
@@ -2647,10 +2857,10 @@ $('#btnNew').onclick = () => {
   fullRender();
 };
 function clearDocQuiet(k){
-  loadSeq[k] = (loadSeq[k] || 0) + 1; if(k === 'dwg') abortOcr();
-  docs[k] = null;
+  loadSeq[k] = (loadSeq[k] || 0) + 1; if(k === 'dwg') abortOcr(); else dOcrAbort(k);
+  docs[k] = null; if(k !== 'dwg') dOcrPaint(k);
   const el = $(`.drop[data-doc="${k}"]`); $('input', el).value = '';
-  setStatus(k, '', `Choose or drop a ${k === 'dwg' ? 'PDF or image' : 'PDF'}`);
+  setStatus(k, '', 'Choose or drop a PDF or image');
 }
 
 /* =====================================================================
