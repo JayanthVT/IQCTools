@@ -86,6 +86,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pad{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 .pad-hint{position:absolute;left:8px;top:4px;font-size:11px;color:var(--muted);pointer-events:none}
 .padwrap.has .pad-hint{display:none}
+.padbtns{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.padbtns label.link{display:inline-block}
 
 /* ---------- 1 · documents ---------- */
 .drops{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
@@ -462,12 +464,12 @@ dialog textarea{min-height:170px;font-family:ui-monospace,Consolas,monospace;fon
           <div class="sgn">
             <label class="fld"><span class="fl">Inspected by</span><input type="text" id="inspBy" autocomplete="off"></label>
             <div class="padwrap"><canvas class="pad" id="pad-insp" aria-label="Inspector signature"></canvas><span class="pad-hint">Sign here</span></div>
-            <button type="button" class="link" data-padclear="insp">Clear signature</button>
+            <div class="padbtns"><button type="button" class="link" data-padclear="insp">Clear signature</button><label class="link" style="cursor:pointer">Upload signature image<input class="sr" type="file" accept="image/*" data-padfile="insp"></label></div>
           </div>
           <div class="sgn">
             <label class="fld"><span class="fl">Approved by</span><input type="text" id="apprBy" autocomplete="off"></label>
             <div class="padwrap"><canvas class="pad" id="pad-appr" aria-label="Approver signature"></canvas><span class="pad-hint">Sign here</span></div>
-            <button type="button" class="link" data-padclear="appr">Clear signature</button>
+            <div class="padbtns"><button type="button" class="link" data-padclear="appr">Clear signature</button><label class="link" style="cursor:pointer">Upload signature image<input class="sr" type="file" accept="image/*" data-padfile="appr"></label></div>
           </div>
         </div>
         <p class="small muted" style="margin:6px 0 0">Signing here is optional. Leave a box empty and it prints as a blank space to sign by hand.</p>
@@ -3095,6 +3097,43 @@ $$('[data-padclear]').forEach(b => b.addEventListener('click', () => {
   const key = b.dataset.padclear, cv = $('#pad-' + key), ctx = cv.getContext('2d');
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.restore();
   S.sig[key] = ''; cv.parentNode.classList.remove('has'); refresh();
+}));
+
+/* upload a scanned or photographed signature instead of drawing it: white paper becomes transparent, the ink is cropped and kept */
+function sigFromImage(img){
+  const MAXW = 520, sc = Math.min(1, MAXW / img.naturalWidth), w = Math.max(1, Math.round(img.naturalWidth * sc)), h = Math.max(1, Math.round(img.naturalHeight * sc));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d', { willReadFrequently:true }); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h), p = d.data;
+  let sum = 0, n = 0; for(let i = 0; i < p.length; i += 4 * 7){ sum += p[i]*.299 + p[i+1]*.587 + p[i+2]*.114; n++; }
+  const paper = Math.max(120, sum / n), hi = paper - 18, lo = paper * 0.55;   // lighter than "paper - 18" is background, darker than 55% of paper is solid ink
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for(let i = 0, k = 0; i < p.length; i += 4, k++){
+    const l = p[i]*.299 + p[i+1]*.587 + p[i+2]*.114;
+    const a = l >= hi ? 0 : l <= lo ? 255 : Math.round(255 * (hi - l) / (hi - lo));
+    p[i+3] = a;
+    if(a > 40){ const px = k % w, py = (k / w) | 0; if(px < x0) x0 = px; if(px > x1) x1 = px; if(py < y0) y0 = py; if(py > y1) y1 = py; }
+  }
+  if(x1 < 0) return '';
+  x.putImageData(d, 0, 0);
+  x0 = Math.max(0, x0 - 6); y0 = Math.max(0, y0 - 6); x1 = Math.min(w - 1, x1 + 6); y1 = Math.min(h - 1, y1 + 6);
+  const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+  o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+  return o.toDataURL('image/png');
+}
+$$('[data-padfile]').forEach(inp => inp.addEventListener('change', () => {
+  const key = inp.dataset.padfile, f = inp.files && inp.files[0]; inp.value = '';
+  if(!f) return;
+  if(!/^image\//.test(f.type)){ toast('Please choose an image file (JPG or PNG).'); return; }
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => {
+    URL.revokeObjectURL(url);
+    let out = ''; try{ out = sigFromImage(im); }catch(e){}
+    if(!out){ toast('No signature found in that image. Use dark ink on white paper.'); return; }
+    S.sig[key] = out; sizePad(key); refresh(); toast('Signature added.');
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); toast('That image could not be read.'); };
+  im.src = url;
 }));
 
 function refresh(){
